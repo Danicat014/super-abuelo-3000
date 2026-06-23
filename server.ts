@@ -148,17 +148,20 @@ app.post("/api/generate-hero", async (req, res) => {
 
 // Endpoint to generate superhero grandfather advice for a practical situation
 app.post("/api/generate-wisdom", async (req, res) => {
-  const { situation, heroProfile } = req.body;
+  const { situation, heroProfile, animalProfile } = req.body;
   const hasValidApiKey = process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "MY_GEMINI_API_KEY";
 
   const defaultHeroName = heroProfile?.heroName || "Súperabuelo 3000";
   const defaultPower = heroProfile?.superpower || "Brazos de Algodón y Oro";
+  const defaultAnimalName = animalProfile?.name || "Capitán Bigotes";
+  const defaultAnimalType = animalProfile?.type || "gato";
+  const defaultAnimalPhrase = animalProfile?.actionPhrase || "¡Miau sónico!";
 
   if (!hasValidApiKey) {
     // Generate funny local dialogue
     const localPhrases = [
       "¡Uy! Eso que me cuentas es pan comido. Deja que te diga una cosa: ¡el que tiene prisa tiene la muerte atrás! Respira hondo y tómate un chocolate caliente.",
-      "Para solucionar esto, no hay nada mejor que un plato de cocido bien cargado. ¡Eso reinstala tu sistema inmunológico y te llena de fuerzas!",
+      "Para solucionar esto, no hay nada mejor que un plato de cocido bien cargado. ¡Eso reinstala tu sistema inmunológico y te llena de forces!",
       "La juventud de hoy se ahoga en un vaso de agua... En mis tiempos lidiábamos con dinosaurios camino a la escuela. ¡Ponte recto, saca pecho y soluciona el día!",
       "He visto problemas peores en la cola del consultorio. ¿Te cuento la historia de cuando combatí al frío gélido tan solo tapándome el pecho? Recuerda: ¡Un abuelo vale por diez!",
       "Tranquilo, campeón. Si las cosas se ponen feas, activaré mi súper lanzamiento de pantufla para espantar tus penas."
@@ -170,6 +173,7 @@ app.post("/api/generate-wisdom", async (req, res) => {
       comicScript: [
         { speaker: "Nieto/a Preocupado/a", text: `Abuelo... tengo un problema: "${situation || "Se me ha quemado la comida"}"` },
         { speaker: defaultHeroName, text: "¡Sujétame la boina, que voy a darte un consejo nuclear!" },
+        { speaker: `${defaultAnimalName} (${defaultAnimalType})`, text: defaultAnimalPhrase },
         { speaker: defaultHeroName, text: localPhrases[index] }
       ]
     });
@@ -178,13 +182,14 @@ app.post("/api/generate-wisdom", async (req, res) => {
   try {
     const ai = getGeminiClient();
     const prompt = `Imagina que estás en un cómic retro superheróico. El súper abuelo se llama "${defaultHeroName}" y su súper poder principal es "${defaultPower}".
+    Su fiel súper mascota de apoyo se llama "${defaultAnimalName}", es un/a "${defaultAnimalType}" y suele exclamar "${defaultAnimalPhrase}".
     El nieto o nieta le plantea un problema cotidiano o situación seria/graciosa: "${situation || "Tengo un examen muy difícil y estoy nervioso"}"
     
-    Genera un consejo desternillante pero con un fondo entrañable y motivador (que use frases de ánimo de abuelo legendario y demuestre sus superpoderes como un abrazo, mofletes o sopa).
+    Genera un consejo desternillante pero con un fondo entrañable y motivador. El súper abuelo y la súper mascota de apoyo deben opinar o colaborar secuencialmente en los bocadillos de diálogo cómico.
     Devuelve un JSON con este esquema obligatoriamente:
     {
       "soundEffect": "Una onomatopeya de impacto del cómic en mayúsculas (ej: ¡ZAS!, ¡BUM!, ¡KABOOM!)",
-      "advice": "El consejo principal directo cargado de gracia, amor y refranes populares",
+      "advice": "El consejo principal directo cargado de gracia, amor y refranes de abuelo",
       "comicScript": [
         { "speaker": "Nombre de quien habla", "text": "Frase corta y expresiva tipo bocadillo de cómic" },
         { "speaker": "Nombre de quien habla", "text": "Frase corta y expresiva..." }

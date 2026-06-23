@@ -19,10 +19,11 @@ import {
   Send,
   Loader2
 } from 'lucide-react';
-import { HeroProfile, ComicLookConfig, SoundboardPhrase, DialogueLine, ComicAdviceResponse } from './types';
-import Soundboard, { SOUNDBOARD_PHRASES } from './components/Soundboard';
+import { HeroProfile, ComicLookConfig, DialogueLine, ComicAdviceResponse } from './types';
 import HeroVisual from './components/HeroVisual';
 import ComicPanel from './components/ComicPanel';
+import PillScheduler from './components/PillScheduler';
+import AnnualScheduler from './components/AnnualScheduler';
 
 // List of awesome retro colors for avatar suit customizer
 const OUTFIT_COLORS = [
@@ -100,8 +101,19 @@ export default function App() {
   const [isMouthRippling, setIsMouthRippling] = useState(false);
   const [isScreenShaking, setIsScreenShaking] = useState(false);
 
-  // Active loaded Soundboard phrase
-  const [selectedPhraseId, setSelectedPhraseId] = useState<string | null>(null);
+  // Active granddaughter quote state
+  const [nietaPhrase, setNietaPhrase] = useState<string | null>(null);
+  const [nietaClickCount, setNietaClickCount] = useState(0);
+
+  // Received letters list
+  const [receivedLetters, setReceivedLetters] = useState<string[]>(() => {
+    const saved = localStorage.getItem('nieta_received_letters');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Active sub-tab for granddaughter's letters section
+  const [activeNietaTab, setActiveNietaTab] = useState<'button' | 'mailbox'>('button');
+  const [showClearLettersConfirm, setShowClearLettersConfirm] = useState(false);
 
 
 
@@ -114,10 +126,21 @@ export default function App() {
   // Notification / encouragement status toasts
   const [comicToast, setComicToast] = useState<string | null>(null);
 
+  // Toggle for look customizer next to avatar
+  const [showCustomizer, setShowCustomizer] = useState(false);
+
+  // Active Main tab: default to 'scheduler' (medicamentos y doctor consultas)
+  const [activeMainTab, setActiveMainTab] = useState<'scheduler' | 'superheroe' | 'afecto'>('scheduler');
+
   // Side Effect: Save hero to local storage
   useEffect(() => {
     localStorage.setItem('superabuelo_hero', JSON.stringify(hero));
   }, [hero]);
+
+  // Side Effect: Save granddaughter's received letters to local storage
+  useEffect(() => {
+    localStorage.setItem('nieta_received_letters', JSON.stringify(receivedLetters));
+  }, [receivedLetters]);
 
   // Synchronize component form values with loaded hero Look
   useEffect(() => {
@@ -153,10 +176,36 @@ export default function App() {
     }, 1500);
   };
 
-  // Soundboard press interaction
-  const handleSoundboardPress = (phrase: SoundboardPhrase) => {
-    setSelectedPhraseId(phrase.id);
-    triggerBubble(phrase.comicQuote, phrase.soundEffect);
+  // Helper to click on the granddaughter's encouragement button
+  const handleNietaEncouragement = () => {
+    const NIETA_PHRASES = [
+      `¡Abuelito de mi corazón! Recuerda que eres el mejor del universo entero. ¡Nadie tiene tanta sabiduría ni mola tanto como tú! Con todo el amor de tu nieta favorita. ❤️`,
+      `Tus superpoderes diarios (¡y tus ganas de vivir de acero!) iluminan mi vida entera. ¡Arriba ese ánimo, súper abuelo de mi alma! Te adora tu nieta favorita. 👵✨`,
+      `¡No te apures por nada en este mundo, abuelito! Eres un gigante del cariño y mi héroe favorito de carne y hueso. Firma: Tu nieta favorita que siempre te lleva en el pecho. 🎖️`,
+      `¡Mantén firme la boina y la sonrisa bien alta! Siente este súper abrazo térmico que cura absolutamente todo. ¡Te quiero infinito! Todo el cariño de tu nieta favorita. 💌`,
+      `¡Ay, abuelo! Que sepas que presumo de ti por todos lados. Tu coraje, tu bondad y tus grandes batallitas son pura magia cósmica. ¡Te adoro de verdad! De parte de tu nieta favorita. 🌟`,
+      `Si la vida te da un revés, ¡saca tu superpantufla sónica! Pero sobre todo recuerda que tu nieta favorita te quiere con locura y está súper orgullosa de ti hoy y siempre. 💕`
+    ];
+    
+    // Choose a phrase and make sure it has the gender customized beautifully
+    const rawPhrase = NIETA_PHRASES[nietaClickCount % NIETA_PHRASES.length];
+    const customizedPhrase = hero.look.gender === 'abuela' 
+      ? rawPhrase.replaceAll('abuelito', 'abuelita').replaceAll('abuelo', 'abuela')
+      : rawPhrase;
+      
+    setNietaPhrase(customizedPhrase);
+    setNietaClickCount(prev => prev + 1);
+    
+    // Add to received letters if not already in the list to avoid duplicate entries
+    setReceivedLetters(prev => {
+      if (prev.includes(customizedPhrase)) {
+        return prev;
+      }
+      return [customizedPhrase, ...prev];
+    });
+    
+    // Trigger action bubble so the abuelo talks and reacts online beautifully
+    triggerBubble("¡Ohhh! Mi receptor sónico ha captado una infusión de amor puro de mi nieta favorita.", "¡AMOR-NIETA! ❤️");
   };
 
   // Update Look Real-Time Handler
@@ -322,44 +371,435 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <main className="max-w-7xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
-        
-        {/* LEFT COLUMN: THE SUPER-GRANDPA CARD & COMIC DIALOGUE BOX (Lg: 5/12) */}
-        <div id="profile-container" className="lg:col-span-5 flex flex-col gap-6">
+      {/* Pestañas de Navegación Principal */}
+      <nav id="main-navigation-tabs" className="relative z-10 max-w-7xl mx-auto px-4 mb-4">
+        <div className="flex flex-col md:flex-row gap-3 border-4 border-black p-2 bg-yellow-50 rounded-2xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
+          <button
+            id="tab-btn-scheduler"
+            type="button"
+            onClick={() => {
+              setActiveMainTab('scheduler');
+              handleGenericButtonClick('Abriendo tu pastillero y consultas médicas cósmicas.', '¡SALUD! 🩺');
+            }}
+            className={`flex-1 py-3 px-4 font-comic-display text-sm sm:text-base font-black uppercase text-center border-4 border-black transition-all cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none ${
+              activeMainTab === 'scheduler'
+                ? 'bg-emerald-400 hover:bg-emerald-300 text-black translate-y-0.5 shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                : 'bg-white hover:bg-zinc-100 text-black'
+            }`}
+          >
+            <span className="text-xl">🩺</span> Tu Pastillero y Consultas
+          </button>
           
-          {/* Main Comic Page Panel representing the Hero Status */}
+          <button
+            id="tab-btn-superheroe"
+            type="button"
+            onClick={() => {
+              setActiveMainTab('superheroe');
+              handleGenericButtonClick('Activando el laboratorio sastre y creador de héroe.', '¡SÚPER! 🦸');
+            }}
+            className={`flex-1 py-3 px-4 font-comic-display text-sm sm:text-base font-black uppercase text-center border-4 border-black transition-all cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none ${
+              activeMainTab === 'superheroe'
+                ? 'bg-blue-600 hover:bg-blue-500 text-white translate-y-0.5 shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                : 'bg-white hover:bg-zinc-100 text-black'
+            }`}
+          >
+            <span className="text-xl">🦸</span> Traje Súper Héroe
+          </button>
+          
+          <button
+            id="tab-btn-afecto"
+            type="button"
+            onClick={() => {
+              setActiveMainTab('afecto');
+              handleGenericButtonClick('Abriendo la correspondencia y correo cósmico de amor.', '¡CARIÑO! ❤️');
+            }}
+            className={`flex-1 py-3 px-4 font-comic-display text-sm sm:text-base font-black uppercase text-center border-4 border-black transition-all cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none ${
+              activeMainTab === 'afecto'
+                ? 'bg-red-600 hover:bg-red-500 text-white translate-y-0.5 shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                : 'bg-white hover:bg-zinc-100 text-black'
+            }`}
+          >
+            <span className="text-xl">❤️</span> Cartas de tu Nieta
+          </button>
+        </div>
+      </nav>
+
+      <AnimatePresence mode="wait">
+        {activeMainTab === 'scheduler' && (
+          <motion.div
+            key="scheduler-tab"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-8 relative z-10"
+          >
+            {/* SECTION: MEDICATION SCHEDULER (El pastillero místico) */}
+            <section className="max-w-5xl mx-auto px-4 mt-4">
+              <PillScheduler 
+                gender={hero.look.gender}
+                onNotification={(text, effect) => triggerBubble(text, effect)}
+              />
+            </section>
+
+            {/* SECTION: ANNUAL CHECKUPS SCHEDULER (Planificador de Consultas Médicas Anuales) */}
+            <section className="max-w-5xl mx-auto px-4 pb-8">
+              <AnnualScheduler 
+                gender={hero.look.gender}
+                onNotification={(text, effect) => triggerBubble(text, effect)}
+              />
+            </section>
+          </motion.div>
+        )}
+
+        {activeMainTab === 'superheroe' && (
+          <motion.div
+            key="superheroe-tab"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            <main className="max-w-7xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+        
+        {/* LEFT COLUMN: DUAL COMIC VIGNETTES STRIP SHOWING SUPER-HERO & SUPER-ANIMAL (Lg: 6/12) */}
+        <div id="profile-container" className="lg:col-span-6 flex flex-col gap-6">
+          
+          {/* Main Comic Strip Container representing both characters sheet */}
           <div className="bg-white p-6 rounded-2xl border-8 border-black shadow-[10px_10px_0px_0px_rgba(30,144,255,1)] flex flex-col items-center gap-6 relative paper-texture">
             
-            {/* Absolute badge sticker representing "Tu Identidad / Ficha" inside the layout concept */}
+            {/* Absolute sticker stamp badge */}
             <div className="absolute -top-4 -left-4 bg-red-600 text-white font-black px-4 py-1.5 border-4 border-black rotate-[-3deg] uppercase z-20 font-comic-display text-sm tracking-wide shadow-[3px_3px_0px_rgba(0,0,0,1)]">
-              ¡CARNÉ DE HÉROE!
+              ¡HÉROE LEGENDARIO!
             </div>
 
             {/* Header name plate */}
             <div className="w-full text-center bg-[#FFD700] p-4 border-4 border-black rotate-[0.5deg] shadow-[4px_4px_0px_rgba(0,0,0,1)] mt-2">
-              <h2 className="font-comic-display text-3xl sm:text-4xl uppercase tracking-wider text-black">
-                {hero.heroName}
+              <h2 className="font-comic-display text-2xl sm:text-3xl uppercase tracking-wider text-black">
+                ★ {hero.heroName} ★
               </h2>
               <div className="text-xs font-black uppercase text-zinc-800 tracking-wider">
-                Súperpoder: <span className="text-red-600 underline font-black">{hero.superpower}</span>
+                Súper Poder: <span className="text-red-600 font-black">{hero.superpower}</span>
               </div>
             </div>
 
-            {/* Character Live visual avatar drawing */}
-            <HeroVisual look={hero.look} className="my-8 sm:my-10" />
+            {/* VIGNETTE DISPLAY */}
+            <div className="w-full text-black">
+              <div className="flex flex-col items-center p-4 border-4 border-black bg-yellow-50 rounded-xl relative shadow-[3px_3px_0px_rgba(30,144,255,1)]">
+                <span className="absolute -top-3 left-4 bg-black text-white text-[10px] font-black uppercase px-2 py-0.5 border-2 border-white rotate-[-1.5deg] shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)]">
+                  VIÑETA DEL HÉROE • {hero.look.gender.toUpperCase()}
+                </span>
+                
+                <h3 className="font-comic-display text-center text-sm text-black border-b border-black w-full pb-1.5 mb-3 mt-2 truncate max-w-full">
+                  👴 {hero.heroName}
+                </h3>
 
-            {/* The Speaking Comic Speech Bubble showing grandpa's reaction styled after the Right Panel in the mock */}
-            <div className="w-full bg-[#1E90FF] border-8 border-black p-6 relative flex flex-col items-center justify-center overflow-hidden shadow-[8px_8px_0px_0px_rgba(255,69,0,1)] rounded-2xl">
-              <div className="bg-white border-4 border-black rounded-[40px] p-6 w-full relative">
+                {/* Main Avatar and Action Layout - Prominently larger container */}
+                <div className="relative bg-white border-4 border-black p-2.5 rounded-xl shadow-[4px_4px_0px_rgba(0,0,0,0.15)] max-w-[330px] sm:max-w-[350px] w-full mx-auto my-3 transition-all duration-300">
+                  <HeroVisual look={hero.look} className="w-full aspect-square" />
+                  
+                  {/* Floating Action Buttons overlaid gracefully on the corners of the avatar container */}
+                  <button
+                    id="btn-toggle-customizer"
+                    type="button"
+                    onClick={() => {
+                      setShowCustomizer(!showCustomizer);
+                      triggerBubble(
+                        !showCustomizer 
+                          ? '¡Sastre cósmico activado! ¿Qué traje probamos hoy?' 
+                          : '¡Atuendo fijado y listo para repartir estopa!', 
+                        '¡ZAP!'
+                      );
+                    }}
+                    title={showCustomizer ? "Guardar Traje" : "Personalizar Traje"}
+                    className={`absolute -bottom-3 -right-3 w-11 h-11 rounded-full border-4 border-black flex items-center justify-center cursor-pointer transition-all shadow-[2px_2px_0px_rgba(0,0,0,1)] z-10 ${
+                      showCustomizer 
+                        ? 'bg-purple-600 text-white rotate-12 hover:scale-110 active:scale-95' 
+                        : 'bg-[#FFD700] hover:bg-yellow-400 text-black hover:scale-110 active:scale-95'
+                    }`}
+                  >
+                    <span className="text-xl select-none">{showCustomizer ? '💾' : '🎨'}</span>
+                  </button>
+
+                  {/* Dice / Random aspect button overlay on top-right */}
+                  <button
+                    id="btn-random-aspect"
+                    type="button"
+                    onClick={() => {
+                      const genders = ['abuelo', 'abuela'];
+                      const glassesList = ['redondas', 'rectangulares', 'modernas', 'antifaz', 'sol-retro', 'monoculo', 'ninguna'];
+                      const hairList = ['boina', 'moño', 'rulos', 'pelazo', 'pelo-punk', 'gorro-lana', 'cinta', 'corona', 'calvo'];
+                      const weaponsList = ['bastón sónico', 'zapatilla guiada', 'bolsa de la compra', 'abanico nuclear', 'cachaba-rayo', 'periodico', 'matamoscas', 'ninguno'];
+                      const mustachesList = ['gigante', 'dalí', 'clark', 'trenzado', 'none'];
+                      const capesList = ['roja', 'azul', 'tartán', 'ganchillo', 'delantal', 'None'];
+                      const accessoriesList = ['ninguno', 'tirantes', 'medalla'];
+                      const companionList = ['ninguno', 'dentadura', 'paloma', 'gato'];
+                      
+                      const randomGender = genders[Math.floor(Math.random() * genders.length)];
+                      const randomGlasses = glassesList[Math.floor(Math.random() * glassesList.length)];
+                      const randomHair = hairList[Math.floor(Math.random() * hairList.length)];
+                      const randomWeapon = weaponsList[Math.floor(Math.random() * weaponsList.length)];
+                      const randomMustache = mustachesList[Math.floor(Math.random() * mustachesList.length)];
+                      const randomCape = capesList[Math.floor(Math.random() * capesList.length)];
+                      const randomAccessory = accessoriesList[Math.floor(Math.random() * accessoriesList.length)];
+                      const randomCompanion = companionList[Math.floor(Math.random() * companionList.length)];
+                      const randomOutfitColor = OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)].class;
+                      const randomAccentColor = ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)].class;
+                      
+                      setHero(prev => ({
+                        ...prev,
+                        look: {
+                          gender: randomGender as 'abuelo' | 'abuela',
+                          glasses: randomGlasses as any,
+                          hair: randomHair,
+                          weapon: randomWeapon,
+                          mustache: randomMustache,
+                          cape: randomCape,
+                          accessory: randomAccessory,
+                          companion: randomCompanion,
+                          outfitColor: randomOutfitColor,
+                          accentColor: randomAccentColor,
+                        }
+                      }));
+                      
+                      triggerBubble('¡ZAP! ¡He cambiado de ropajes mágicos!', '¡PLOOP!');
+                    }}
+                    title="Aspecto al Azar"
+                    className="absolute -top-3 -right-3 w-8 h-8 rounded-full border-2 border-black bg-white hover:bg-zinc-100 text-black flex items-center justify-center shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)] hover:scale-110 active:scale-95 transition-transform cursor-pointer z-10"
+                  >
+                    <span className="text-sm select-none">🎲</span>
+                  </button>
+                  
+                  {showCustomizer && (
+                    <span className="absolute -top-2.5 -left-2.5 bg-purple-600 text-white font-mono text-[9px] font-bold px-1.5 py-0.5 border-2 border-black rounded -rotate-6 animate-pulse uppercase select-none z-10">
+                      🔧 editando
+                    </span>
+                  )}
+                </div>
+
+                {/* Collapsible Look Customizer nested below */}
+                <AnimatePresence>
+                  {showCustomizer && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden w-full border-t-4 border-dashed border-black mt-4 pt-4"
+                    >
+                      <h4 className="font-comic-display text-sm text-black mb-3 text-center sm:text-left">
+                        👗 ARMARIO DE ACCESORIOS SÚPER:
+                      </h4>
+                      
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[10px] font-black">
+                        {/* Gender */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Identidad Base</label>
+                          <div className="flex gap-1">
+                            <button
+                              id="edit-gender-abuelo"
+                              type="button"
+                              onClick={() => updateLookField('gender', 'abuelo')}
+                              className={`flex-1 py-1 px-1 border-2 text-[10px] font-black rounded cursor-pointer ${hero.look.gender === 'abuelo' ? 'bg-black text-white border-black' : 'bg-zinc-50 text-black border-zinc-300'}`}
+                            >
+                              Abuelo 👴
+                            </button>
+                            <button
+                              id="edit-gender-abuela"
+                              type="button"
+                              onClick={() => updateLookField('gender', 'abuela')}
+                              className={`flex-1 py-1 px-1 border-2 text-[10px] font-black rounded cursor-pointer ${hero.look.gender === 'abuela' ? 'bg-black text-white border-black' : 'bg-zinc-50 text-black border-zinc-300'}`}
+                            >
+                              Abuela 👵
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Glasses selection */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Gafas / Anteojos</label>
+                          <select
+                            id="edit-select-glasses"
+                            value={lookGlasses}
+                            onChange={(e) => updateLookField('glasses', e.target.value)}
+                            className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                          >
+                            <option value="redondas">Gafas de Pasta 🥽</option>
+                            <option value="rectangulares">Gafas Lupa 👓</option>
+                            <option value="modernas">Gafas X-Ray 🕶️</option>
+                            <option value="antifaz">Antifaz Heróico 🎭</option>
+                            <option value="sol-retro">Gafas Thug Life 😎</option>
+                            <option value="monoculo">Monóculo Elegante 🧐</option>
+                            <option value="ninguna">Sin gafas 👁️</option>
+                          </select>
+                        </div>
+
+                        {/* Hair styles */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Sombrero / Pelo</label>
+                          <select
+                            id="edit-select-hair"
+                            value={lookHair}
+                            onChange={(e) => updateLookField('hair', e.target.value)}
+                            className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                          >
+                            <option value="boina">Boina Tradicional 🦧</option>
+                            <option value="moño">Moño de Plata 👵</option>
+                            <option value="rulos">Rulos de Tarde 💈</option>
+                            <option value="pelazo">Ondulante Clásico 🏔️</option>
+                            <option value="pelo-punk">Cresta Mohicana 🦹</option>
+                            <option value="gorro-lana">Gorro de Lana 🧶</option>
+                            <option value="cinta">Cinta de Tenis 80s 🛹</option>
+                            <option value="corona">Corona Real 👑</option>
+                            <option value="calvo">Brillo despejado ☄️</option>
+                          </select>
+                        </div>
+
+                        {/* Weapons Selection */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Súper Arma de Mano</label>
+                          <select
+                            id="edit-select-weapon"
+                            value={lookWeapon}
+                            onChange={(e) => updateLookField('weapon', e.target.value)}
+                            className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                          >
+                            <option value="bastón sónico">Bastón Atómico 🦯</option>
+                            <option value="zapatilla guiada">Pantufla Balística 🩴</option>
+                            <option value="bolsa de la compra">Bolsa del Súper 🛍️</option>
+                            <option value="abanico nuclear">Abanico Magnético 🪭</option>
+                            <option value="cachaba-rayo">Cachaba de Rayos ⚡</option>
+                            <option value="periodico">Periódico Justiciero 🗞️</option>
+                            <option value="matamoscas">Matamoscas Digital 🦟</option>
+                            <option value="ninguno">A puño limpio ✊</option>
+                          </select>
+                        </div>
+
+                        {/* Mustache Style Options */}
+                        {hero.look.gender === 'abuelo' && (
+                          <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                            <label className="block text-[9px] text-zinc-500 uppercase mb-1">Bigotón Místico</label>
+                            <select
+                              id="edit-select-mustache"
+                              value={lookMustache}
+                              onChange={(e) => updateLookField('mustache', e.target.value)}
+                              className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                            >
+                              <option value="gigante">Bigote Algodón ☁️</option>
+                              <option value="dalí">Espíritu Salvador ➰</option>
+                              <option value="clark">Franja clásica 🎟️</option>
+                              <option value="trenzado">Guerrero Rural 🌾</option>
+                              <option value="none">Afeitar 🪒</option>
+                            </select>
+                          </div>
+                        )}
+
+                        {/* Cloak Select */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Capa de Combate</label>
+                          <select
+                            id="edit-select-cape"
+                            value={lookCape}
+                            onChange={(e) => updateLookField('cape', e.target.value)}
+                            className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                          >
+                            <option value="roja">Capa Escarlata 🧣</option>
+                            <option value="azul">Capa Eléctrica 🪁</option>
+                            <option value="tartán">Bufanda de Plaid 🛖</option>
+                            <option value="ganchillo">Manta Costura 🧶</option>
+                            <option value="delantal">Delantal de Cocina 🍳</option>
+                            <option value="None">Sin Capa 👕</option>
+                          </select>
+                        </div>
+
+                        {/* Chest/Torso Accessory Select */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Accesorio de Pecho</label>
+                          <select
+                            id="edit-select-accessory"
+                            value={lookAccessory}
+                            onChange={(e) => updateLookField('accessory', e.target.value)}
+                            className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                          >
+                            <option value="ninguno">Ninguno ❌</option>
+                            <option value="tirantes">Tirantes Retro 🪵</option>
+                            <option value="medalla">Medalla de Súper-Abuelo 🎖️</option>
+                          </select>
+                        </div>
+
+                        {/* Comic companion Select */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Ayudante de Cómic</label>
+                          <select
+                            id="edit-select-companion"
+                            value={lookCompanion}
+                            onChange={(e) => updateLookField('companion', e.target.value)}
+                            className="w-full p-1 border border-zinc-400 bg-white rounded text-[10px] font-bold font-sans cursor-pointer"
+                          >
+                            <option value="ninguno">Solo contra el mundo ✊</option>
+                            <option value="dentadura">Dentadura Voladora 🦷</option>
+                            <option value="paloma">Paloma con Antifaz 🐦</option>
+                            <option value="gato">Gatito de la Suerte 🐱</option>
+                          </select>
+                        </div>
+
+                        {/* Outfit Suit Color */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)] flex flex-col justify-center">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Color del Traje</label>
+                          <div className="flex gap-1 flex-wrap justify-center">
+                            {OUTFIT_COLORS.map((c) => (
+                              <button
+                                key={c.class}
+                                type="button"
+                                onClick={() => updateLookField('outfitColor', c.class)}
+                                title={c.name}
+                                className={`w-3.5 h-3.5 rounded-full border border-black cursor-pointer transition-transform ${c.class} ${
+                                  hero.look.outfitColor === c.class ? 'scale-125 ring-2 ring-black' : 'hover:scale-110'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Accent Secondary highlight */}
+                        <div className="bg-white p-2 border-2 border-black rounded shadow-[2px_2px_0px_rgba(0,0,0,1)] flex flex-col justify-center">
+                          <label className="block text-[9px] text-zinc-500 uppercase mb-1">Color de Insignia</label>
+                          <div className="flex gap-1 flex-wrap justify-center">
+                            {ACCENT_COLORS.map((c) => (
+                              <button
+                                key={c.class}
+                                type="button"
+                                onClick={() => updateLookField('accentColor', c.class)}
+                                title={c.name}
+                                className={`w-3.5 h-3.5 rounded-full border border-black cursor-pointer transition-transform ${c.class} ${
+                                  hero.look.accentColor === c.class ? 'scale-125 ring-2 ring-black' : 'hover:scale-110'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                
+                <div className="bg-yellow-200/50 border border-black rounded p-2 mt-2 w-full text-xs text-black font-semibold text-center leading-snug min-h-[42px] flex items-center justify-center">
+                  "{hero.actionPhrase}"
+                </div>
+              </div>
+            </div>
+
+            {/* The Speaking Comic Speech Bubble showing joint reactions */}
+            <div className="w-full bg-[#1E90FF] border-8 border-black p-5 relative flex flex-col items-center justify-center overflow-hidden shadow-[6px_6px_0px_0px_rgba(255,69,0,1)] rounded-2xl">
+              <div className="bg-white border-4 border-black rounded-[30px] p-5 w-full relative">
                 {/* Tail of the bubble */}
                 <div className="absolute -bottom-5 left-12 w-6 h-6 bg-white border-r-4 border-b-4 border-black rotate-45"></div>
                 
                 {/* Micro badge representing narrator */}
                 <span className="absolute -top-3 left-6 text-[10px] font-black uppercase bg-black text-white px-2 py-0.5 border-2 border-white rotate-[-1deg] z-10 shadow-[2px_2px_0px_rgba(0,0,0,1)] font-sans">
-                  🗣️ EL HÉROE EXCLAMA:
+                  🗣️ EL SUPERABUELO EXCLAMA:
                 </span>
                 
-                <p id="comic-text" className="font-comic-hand text-black text-base sm:text-xl font-black text-center leading-tight italic uppercase pt-2">
+                <p id="comic-text" className="font-comic-hand text-black text-base sm:text-lg font-black text-center leading-tight italic uppercase pt-2">
                   "{bubbleText}"
                 </p>
               </div>
@@ -371,35 +811,36 @@ export default function App() {
               </div>
             </div>
 
-
-
-            {/* Backstory text */}
-            <div className="w-full bg-slate-100 p-3 rounded-xl border-2 border-black text-xs font-sans mt-2">
-              <span className="font-extrabold text-black uppercase block border-b border-zinc-300 pb-1 mb-1">
-                🎬 LEYENDA DEL ORIGEN:
-              </span>
-              <p className="text-zinc-700 italic leading-snug">
-                {hero.backstory}
-              </p>
+            {/* Biographic backstory summary */}
+            <div className="w-full text-[11px] font-sans">
+              <div className="bg-slate-100 p-3 rounded-lg border border-zinc-400">
+                <span className="font-extrabold text-black uppercase block border-b border-zinc-400 pb-1 mb-1.5">
+                  🎬 LEYENDA DE ORIGEN DEL HÉROE:
+                </span>
+                <p className="text-zinc-700 italic leading-snug text-xs">
+                  {hero.backstory}
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: HERO CREATOR & ADVICE GENERATOR & STREET MISSIONS (Lg: 7/12) */}
-        <div id="builder-container" className="lg:col-span-7 flex flex-col gap-6">
+        {/* RIGHT COLUMN: HERO CREATOR & ADVICE GENERATOR & STREET MISSIONS (Lg: 6/12) */}
+        <div id="builder-container" className="lg:col-span-6 flex flex-col gap-6">
           
           {/* TAB SECTION: HERO CREATOR WORKBENCH */}
           <div className="bg-white p-6 border-8 border-black relative shadow-[10px_10px_0px_0px_rgba(30,144,255,1)] paper-texture rounded-2xl">
-            <div className="absolute -top-4 -left-4 bg-blue-600 text-white font-black px-4 py-1.5 border-4 border-black rotate-[-3deg] uppercase z-20 font-comic-display text-sm shadow-[3px_3px_0px_rgba(0,0,0,1)]">
+            <div className="absolute -top-4 -left-4 bg-blue-600 text-white font-black px-4 py-1.5 border-4 border-black rotate-[-3deg] uppercase z-20 font-comic-display text-sm shadow-[3px_3px_0px_rgba(0,0,0,1)] font-sans">
               ¡Tu Identidad!
             </div>
 
-            <h3 className="font-comic-display text-3xl text-black flex items-center gap-2 border-b-6 border-black pb-2 mb-6 mt-2">
-              🛠️ LABORATORIO DE SÚPER HÉROES ABUE
+            <h3 className="font-comic-display text-2xl sm:text-3xl text-black flex items-center gap-2 border-b-6 border-black pb-2 mb-6 mt-2">
+              🛠️ LABORATORIO DE CREACIÓN DE SÚPER HÉROE
             </h3>
-            
-            {/* Form to submit customized traits */}
-            <form onSubmit={handleGenerateHeroWithAI} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <div className="mt-2">
+                {/* Form to submit customized traits */}
+                <form onSubmit={handleGenerateHeroWithAI} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-black uppercase text-black mb-1">
                   Nombre Paternal / Real del Abuelo
@@ -476,301 +917,245 @@ export default function App() {
               </div>
             </form>
 
-            {/* Live Costume Customizer Accordion Panel */}
-            <div id="look-customizer" className="mt-6 pt-5 border-t-2 border-dashed border-zinc-300">
-              <h4 className="font-comic-display text-xl text-black mb-3">
-                👗 PERSONALIZACIÓN VISUAL DEL TRAJE CÓMICO:
-              </h4>
+          </div>
+        </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-black">
-                {/* Gender */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Identidad Base</label>
-                  <div className="flex gap-1">
-                    <button
-                      id="gender-abuelo"
-                      onClick={() => updateLookField('gender', 'abuelo')}
-                      className={`flex-1 py-1 px-2 border-2 rounded ${hero.look.gender === 'abuelo' ? 'bg-black text-white border-black' : 'bg-white text-black border-zinc-300'}`}
-                    >
-                      Abuelo 👴
-                    </button>
-                    <button
-                      id="gender-abuela"
-                      onClick={() => updateLookField('gender', 'abuela')}
-                      className={`flex-1 py-1 px-2 border-2 rounded ${hero.look.gender === 'abuela' ? 'bg-black text-white border-black' : 'bg-white text-black border-zinc-300'}`}
-                    >
-                      Abuela 👵
-                    </button>
-                  </div>
-                </div>
+      </div>
+    </main>
+          </motion.div>
+        )}
 
-                {/* Glasses selection */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Lentes / Gafas</label>
-                  <select
-                    id="select-glasses"
-                    value={lookGlasses}
-                    onChange={(e) => updateLookField('glasses', e.target.value)}
-                    className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                  >
-                    <option value="redondas">Gafas de Pasta 🥽</option>
-                    <option value="rectangulares">Gafas Lupa 👓</option>
-                    <option value="modernas">Gafas X-Ray 🕶️</option>
-                    <option value="antifaz">Antifaz Heróico 🎭</option>
-                    <option value="sol-retro">Gafas Thug Life 😎</option>
-                    <option value="monoculo">Monóculo Elegante 🧐</option>
-                    <option value="ninguna">Sin gafas 👁️</option>
-                  </select>
-                </div>
-
-                {/* Hair styles */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Sombrero / Pelo</label>
-                  <select
-                    id="select-hair"
-                    value={lookHair}
-                    onChange={(e) => updateLookField('hair', e.target.value)}
-                    className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                  >
-                    <option value="boina">Boina Tradicional 🦧</option>
-                    <option value="moño">Moño de Plata 👵</option>
-                    <option value="rulos">Rulos de Tarde 💈</option>
-                    <option value="pelazo">Ondulante Clásico 🏔️</option>
-                    <option value="pelo-punk">Cresta Mohicana 🦹</option>
-                    <option value="gorro-lana">Gorro de Lana 🧶</option>
-                    <option value="cinta">Cinta de Tenis 80s 🛹</option>
-                    <option value="corona">Corona Real 👑</option>
-                    <option value="calvo">Brillo despejado ☄️</option>
-                  </select>
-                </div>
-
-                {/* Weapons Selection */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Súper Arma de Mano</label>
-                  <select
-                    id="select-weapon"
-                    value={lookWeapon}
-                    onChange={(e) => updateLookField('weapon', e.target.value)}
-                    className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                  >
-                    <option value="bastón sónico">Bastón Atómico 🦯</option>
-                    <option value="zapatilla guiada">Pantufla Balística 🩴</option>
-                    <option value="bolsa de la compra">Bolsa del Súper 🛍️</option>
-                    <option value="abanico nuclear">Abanico Magnético 🪭</option>
-                    <option value="cachaba-rayo">Cachaba de Rayos ⚡</option>
-                    <option value="periodico">Periódico Justiciero 🗞️</option>
-                    <option value="matamoscas">Matamoscas Digital 🦟</option>
-                    <option value="ninguno">A puño limpio ✊</option>
-                  </select>
-                </div>
-
-                {/* Mustache Style Options */}
-                {hero.look.gender === 'abuelo' && (
-                  <div>
-                    <label className="block text-[10px] text-zinc-500 uppercase mb-1">Bigotón Místico</label>
-                    <select
-                      id="select-mustache"
-                      value={lookMustache}
-                      onChange={(e) => updateLookField('mustache', e.target.value)}
-                      className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                    >
-                      <option value="gigante">Bigote Algodón ☁️</option>
-                      <option value="dalí">Espíritu Salvador ➰</option>
-                      <option value="clark">Franja clásica 🎟️</option>
-                      <option value="trenzado">Guerrero Rural 🌾</option>
-                      <option value="none">Afeitar 🪒</option>
-                    </select>
-                  </div>
-                )}
-
-                {/* Cloak Select */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Capa de Combate</label>
-                  <select
-                    id="select-cape"
-                    value={lookCape}
-                    onChange={(e) => updateLookField('cape', e.target.value)}
-                    className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                  >
-                    <option value="roja">Capa Escarlata 🧣</option>
-                    <option value="azul">Capa Eléctrica 🪁</option>
-                    <option value="tartán">Bufanda de Plaid 🛖</option>
-                    <option value="ganchillo">Manta Costura 🧶</option>
-                    <option value="delantal">Delantal de Cocina 🍳</option>
-                    <option value="None">Sin Capa 👕</option>
-                  </select>
-                </div>
-
-                {/* Chest/Torso Accessory Select */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Accesorio de Pecho</label>
-                  <select
-                    id="select-accessory"
-                    value={lookAccessory}
-                    onChange={(e) => updateLookField('accessory', e.target.value)}
-                    className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                  >
-                    <option value="ninguno">Ninguno ❌</option>
-                    <option value="tirantes">Tirantes Retro 🪵</option>
-                    <option value="medalla">Medalla de Súper-Abuelo 🎖️</option>
-                  </select>
-                </div>
-
-                {/* Comic companion Select */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Ayudante de Cómic</label>
-                  <select
-                    id="select-companion"
-                    value={lookCompanion}
-                    onChange={(e) => updateLookField('companion', e.target.value)}
-                    className="w-full p-1 border-2 border-black bg-white rounded text-xs font-bold font-sans"
-                  >
-                    <option value="ninguno">Solo contra el mundo ✊</option>
-                    <option value="dentadura">Dentadura Voladora 🦷</option>
-                    <option value="paloma">Paloma con Antifaz 🐦</option>
-                    <option value="gato">Gatito de la Suerte 🐱</option>
-                  </select>
-                </div>
-
-                {/* Outfit Suit Color */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Color del Traje</label>
-                  <div className="flex gap-1.5 flex-wrap">
-                    {OUTFIT_COLORS.map((c) => (
-                      <button
-                        key={c.class}
-                        onClick={() => updateLookField('outfitColor', c.class)}
-                        title={c.name}
-                        className={`w-5 h-5 rounded-full border border-black cursor-pointer transition-transform ${c.class} ${
-                          hero.look.outfitColor === c.class ? 'scale-125 ring-2 ring-white ring-offset-1 ring-offset-black' : 'hover:scale-110'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Accent Secondary highlight */}
-                <div>
-                  <label className="block text-[10px] text-zinc-500 uppercase mb-1">Color de Insignia</label>
-                  <div className="flex gap-1.5 flex-wrap">
-                    {ACCENT_COLORS.map((c) => (
-                      <button
-                        key={c.class}
-                        onClick={() => updateLookField('accentColor', c.class)}
-                        title={c.name}
-                        className={`w-5 h-5 rounded-full border border-black cursor-pointer transition-transform ${c.class} ${
-                          hero.look.accentColor === c.class ? 'scale-125 ring-2 ring-black' : 'hover:scale-110'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-              </div>
-            </div>
+        {activeMainTab === 'afecto' && (
+          <motion.div
+            key="afecto-tab"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {/* MID SECTION: CUTE GIANT RED BUTTON FROM THE FAVORITE GRANDDAUGHTER (With Persistent Saved Letters Tab!) */}
+            <section className="max-w-5xl mx-auto px-4 mt-4">
+              <div 
+                id="granddaughter-love-panel" 
+                className="bg-red-50 p-6 border-8 border-black shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] rounded-3xl relative text-center flex flex-col items-center justify-center overflow-hidden"
+              >
+          {/* Halftone / Comic decorations */}
+          <div className="absolute top-0 right-0 bg-red-600 text-white font-comic-display text-[10px] sm:text-xs font-black px-3 py-1 border-b-4 border-l-4 border-black uppercase rotate-2 tracking-wider z-10 shadow-[2px_2px_0px_rgba(0,0,0,1)] z-10">
+            💌 SÚPER-CORREO DE AFECTO
+          </div>
+          <div className="absolute bottom-2 left-2 text-red-200 text-7xl font-comic-display select-none pointer-events-none opacity-40">
+            ♥
           </div>
 
-
-
-          {/* AI INTERACTIVE ORACLE: ASK QUESTIONS & GET RETRO COMIC PANEL RESPONSES */}
-          <div id="oracle-board" className="bg-white p-6 border-8 border-black relative shadow-[10px_10px_0px_0px_rgba(255,215,0,1)] paper-texture rounded-2xl">
-            <div className="absolute -top-4 -left-4 bg-[#FFD700] text-black border-4 border-black font-black px-4 py-1.5 rotate-[-2deg] uppercase z-20 font-comic-display text-sm tracking-wide shadow-[3px_3px_0px_rgba(0,0,0,1)]">
-              ¡PREGUNTA AL ORÁCULO!
-            </div>
-
-            <h3 className="font-comic-display text-3xl text-black flex items-center gap-2 border-b-6 border-black pb-2 mb-4 mt-2">
-              🔮 ORÁCULO DE SABIDURÍA CON INTELIGENCIA ARTIFICIAL
+          <div className="mb-6 max-w-2xl text-center">
+            <h3 className="font-comic-display text-2xl sm:text-3xl text-black tracking-wide uppercase flex items-center justify-center gap-2">
+              🔴 EL GRAN RECEPTOR DE CARIÑO DE TU NIETA FAVORITA 🔴
             </h3>
-            <p className="text-xs font-semibold text-zinc-600 mb-6 font-sans leading-relaxed">
-              ¿Tienes un problema de juventud o estrés moderno? Plantéalo en el cajetín de abajo. ¡La Inteligencia Artificial de Gemini simulará los diálogos de tu súper abuelo/a solucionándolo con un consejo legendario en forma de tira cómica!
+            <p className="text-[11px] sm:text-xs font-black uppercase text-zinc-700 font-sans mt-1">
+              ¡Disfruta de las cartas de amor cósmico y palabras de aliento enviadas desde el corazón!
             </p>
+          </div>
 
-            <form onSubmit={handleConsultAdvice} className="flex gap-2">
-              <input
-                id="input-youth-situation"
-                type="text"
-                placeholder="Ej: Tengo examen mañana y no dormido / Mi tostadora saca chispas..."
-                value={userSituation}
-                onChange={(e) => setUserSituation(e.target.value)}
-                className="flex-grow border-4 border-black p-3 text-base bg-yellow-50 focus:outline-none focus:bg-yellow-101 font-sans font-bold text-black shadow-[3px_3px_0px_rgba(0,0,0,1)]"
-              />
-              <button
-                id="btn-submit-situation"
-                type="submit"
-                disabled={isGeneratingAdvice || !userSituation.trim()}
-                className="px-6 py-3 bg-[#FF4500] hover:bg-red-500 text-white font-comic-display text-lg border-4 border-black rounded-lg shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-sm cursor-pointer disabled:opacity-50"
+          {/* Sub Tab Navigation for Letters */}
+          <div className="flex border-4 border-black bg-white rounded-xl p-1 mb-6 shadow-[3px_3px_0px_rgba(0,0,0,1)] w-full max-w-md mx-auto z-10">
+            <button
+              id="tab-nieta-pulsador"
+              type="button"
+              onClick={() => setActiveNietaTab('button')}
+              className={`flex-1 py-2 px-3 text-xs sm:text-sm font-comic-display uppercase font-black transition-all cursor-pointer rounded-lg flex items-center justify-center gap-1.5 ${
+                activeNietaTab === 'button'
+                  ? 'bg-red-600 text-white shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                  : 'bg-transparent text-black hover:bg-zinc-100'
+              }`}
+            >
+              🔴 RECIBIR CARTA
+            </button>
+            <button
+              id="tab-nieta-historial"
+              type="button"
+              onClick={() => setActiveNietaTab('mailbox')}
+              className={`flex-1 py-2 px-3 text-xs sm:text-sm font-comic-display uppercase font-black transition-all cursor-pointer rounded-lg flex items-center justify-center gap-1.5 ${
+                activeNietaTab === 'mailbox'
+                  ? 'bg-purple-600 text-white shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                  : 'bg-transparent text-black hover:bg-zinc-100'
+              }`}
+            >
+              📬 BUZÓN ({receivedLetters.length})
+            </button>
+          </div>
+
+          {/* Tab Content 1: Giant Pulsator & Current Speech Bubble */}
+          <AnimatePresence mode="wait">
+            {activeNietaTab === 'button' && (
+              <motion.div
+                key="tab-button-content"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                className="w-full flex flex-col items-center"
               >
-                {isGeneratingAdvice ? (
-                  <Loader2 className="animate-spin" size={20} />
-                ) : (
-                  <>
-                    <Send size={18} /> ESCUCHAR CONSEJO SÚPER
-                  </>
-                )}
-              </button>
-            </form>
+                {/* Huge Red Button */}
+                <div className="relative my-4 flex justify-center items-center">
+                  <div className="absolute -inset-1 rounded-full bg-red-500 blur-md opacity-30 animate-ping pointer-events-none" />
+                  
+                  <button
+                    id="giant-red-button"
+                    type="button"
+                    onClick={handleNietaEncouragement}
+                    className="w-36 h-36 sm:w-40 sm:h-40 rounded-full border-8 border-black bg-red-600 hover:bg-red-500 font-comic-display text-white text-base sm:text-lg font-black flex flex-col items-center justify-center gap-1 cursor-pointer select-none active:translate-y-2.5 active:shadow-[0px_4px_0px_rgba(0,0,0,1)] shadow-[0px_14px_0px_rgba(0,0,0,1)] transition-all duration-150 group"
+                  >
+                    <span className="text-3xl sm:text-4xl animate-bounce group-hover:scale-125 transition-transform">❤️</span>
+                    <span className="tracking-wide text-center">¡PULSAR!</span>
+                    <span className="text-[9px] font-mono tracking-widest text-red-200 mt-1 uppercase">De: Tu Nieta Favorita</span>
+                  </button>
+                </div>
 
-            <AnimatePresence>
-              {aiAdviceResponse && (
-                <motion.div 
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  id="ai-advice-view" 
-                  className="mt-6 pt-5 border-t-3 border-dashed border-zinc-300"
-                >
-                  <div className="bg-yellow-400 border-4 border-black p-4 rounded-2xl mb-4 relative shadow-[4px_4px_0px_rgba(0,0,0,1)]">
-                    <span className="absolute -top-3 left-4 bg-black text-white px-2 py-0.5 font-comic-display text-xs tracking-wider">
-                      CONSEJO DIRECTO DE TU SÚPER-ABUELO ⭐
-                    </span>
-                    <p className="font-comic-hand text-black text-lg font-black leading-snug mt-1">
-                      "{aiAdviceResponse.advice}"
+                {/* Encouraging Phrase Bubble Component */}
+                <AnimatePresence mode="wait">
+                  {nietaPhrase ? (
+                    <motion.div
+                      key={nietaPhrase}
+                      initial={{ opacity: 0, scale: 0.9, y: 15 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.9, y: -15 }}
+                      className="mt-6 w-full max-w-2xl bg-white border-4 border-black p-5 rounded-2xl relative shadow-[5px_5px_0px_rgba(0,0,0,1)]"
+                    >
+                      {/* Speech Bubble Arrow */}
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-b-[12px] border-b-black" />
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-b-[10px] border-b-white z-10" />
+
+                      <div className="flex flex-col items-center gap-1.5 mb-2">
+                        <span className="font-comic-display text-[10px] bg-red-100 text-red-600 border border-red-300 font-extrabold px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1.5">
+                          ♥ CARTA RECIBIDA Y GUARDADA ❤️
+                        </span>
+                      </div>
+
+                      <p className="font-comic-hand text-left sm:text-center text-black text-lg sm:text-xl font-bold leading-relaxed italic">
+                        "{nietaPhrase}"
+                      </p>
+
+                      <div className="mt-3 flex items-center justify-center gap-4 text-[10px] font-black font-sans text-zinc-500 uppercase border-t border-zinc-200 pt-3">
+                        <span>De: La Nieta Más Guapa y Favorita</span>
+                        <span>•</span>
+                        <span>Para: El Héroe de la Casa</span>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <p className="mt-8 font-comic-display text-zinc-400 text-sm italic">
+                      👇 ¡Pulsa arriba para inaugurar el buzón cósmico de amor! 👇
+                    </p>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            )}
+
+            {/* Tab Content 2: Mailbox / History of received letters */}
+            {activeNietaTab === 'mailbox' && (
+              <motion.div
+                key="tab-mailbox-content"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                className="w-full flex flex-col items-center"
+              >
+                {receivedLetters.length === 0 ? (
+                  <div className="bg-white border-4 border-black p-6 rounded-2xl max-w-lg shadow-[4px_4px_0px_rgba(0,0,0,1)] my-6">
+                    <span className="text-4xl block mb-2">📭</span>
+                    <p className="font-comic-display text-sm text-black">
+                      ¡Tu buzón de cartas está vacío!
+                    </p>
+                    <p className="font-sans text-[11px] text-zinc-600 mt-2 font-semibold">
+                      Pulsa el gran botón rojo en la pestaña de <strong className="text-red-600">"RECIBIR CARTA"</strong> para recibir tu primer mensaje de cariño sincero. ¡Se archivarán aquí automáticamente!
                     </p>
                   </div>
+                ) : (
+                  <div className="w-full">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full text-left my-4">
+                      {receivedLetters.map((letter, idx) => (
+                        <div 
+                          key={idx} 
+                          className="bg-white border-4 border-black p-4 rounded-xl relative shadow-[3px_3px_0px_rgba(0,0,0,1)] hover:-translate-y-1 transition-transform flex flex-col justify-between min-h-[140px]"
+                        >
+                          {/* Stamps and visual detail */}
+                          <div className="absolute top-2.5 right-2.5 w-10 h-10 border-2 border-dashed border-red-500 rounded-lg flex items-center justify-center text-[10px] font-black text-red-600 bg-red-50 rotate-12 select-none leading-none">
+                            ❤️ #{receivedLetters.length - idx}
+                          </div>
 
-                  <ComicPanel 
-                    title={`CONSEJO ANTE: "${userSituation}"`}
-                    soundEffect={aiAdviceResponse.soundEffect}
-                    script={aiAdviceResponse.comicScript}
-                    heroName={hero.heroName}
-                  />
+                          <div>
+                            <div className="flex items-center gap-1 text-[9px] font-black text-red-500 uppercase tracking-widest mb-2 border-b border-dashed border-zinc-200 pb-1 mr-8">
+                              <span>Carta #{receivedLetters.length - idx}</span>
+                              <span>•</span>
+                              <span>Nieta Favorita 💌</span>
+                            </div>
+                            
+                            <p className="font-comic-hand text-black text-sm sm:text-base font-bold leading-relaxed italic pr-8">
+                              "{letter}"
+                            </p>
+                          </div>
 
-                  <div className="flex justify-end mt-2">
-                    <button
-                      id="btn-hide-ai-advice"
-                      onClick={() => {
-                        setAiAdviceResponse(null);
-                        setUserSituation('');
-                        handleGenericButtonClick('Consejo clasificado. ¡Te pones recto y a comer lentejas!', '¡ZAS-SABER!');
-                      }}
-                      className="py-1 px-3 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase rounded border-2 border-black cursor-pointer transition-all shadow-[2px_2px_0px_rgba(0,0,0,1)]"
-                    >
-                      Archivar Consejo (Ocultar)
-                    </button>
+                          <div className="mt-3 text-[9px] font-mono text-zinc-400 uppercase text-right border-t border-zinc-100 pt-1">
+                            CON TODO MI CARIÑO NATURAL ♥
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-col items-center justify-center mt-6">
+                      {!showClearLettersConfirm ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowClearLettersConfirm(true)}
+                          className="font-sans text-[10px] font-black uppercase text-red-600 border-2 border-red-300 bg-white hover:bg-neutral-100 py-1.5 px-4 shadow-[2.5px_2.5px_0px_rgba(239,68,68,1)] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                        >
+                          🧹 Vaciar Súper Buzón
+                        </button>
+                      ) : (
+                        <div className="bg-red-50 border-4 border-black p-4 rounded-xl max-w-sm text-center shadow-[4px_4px_0px_rgba(0,0,0,1)] flex flex-col items-center gap-3">
+                          <p className="font-comic-display text-xs text-red-700 uppercase font-black tracking-wide">
+                            ⚠️ ¿Estás seguro de que quieres borrar todas tus cartas de amor?
+                          </p>
+                          <div className="flex gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReceivedLetters([]);
+                                setNietaPhrase(null);
+                                triggerBubble("¡Buzón purgado de amor! Listo para recibir tu cariño de nuevo.", "¡LIMPIO! 🧹");
+                                setShowClearLettersConfirm(false);
+                              }}
+                              className="font-sans text-[10px] font-black uppercase text-white bg-red-600 hover:bg-red-700 py-1.5 px-3 rounded border-2 border-black cursor-pointer shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none"
+                            >
+                              SÍ, BORRAR TODO 🧹
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowClearLettersConfirm(false)}
+                              className="font-sans text-[10px] font-black uppercase text-black bg-white hover:bg-zinc-100 py-1.5 px-3 rounded border-2 border-black cursor-pointer shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none"
+                            >
+                              ¡NO! CONSERVAR ❤️
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </main>
-
-      {/* MID SECTION: SOUNDBOARD PANEL WITH PHRASES (Fulfills button -> phrase requirement beautifully) */}
-      <section className="max-w-7xl mx-auto px-4 mt-8">
-        <Soundboard 
-          onPhraseSelected={handleSoundboardPress} 
-          activePhraseId={selectedPhraseId} 
-        />
       </section>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Comic Page footer */}
       <footer id="comic-footer" className="max-w-7xl mx-auto px-4 mt-12 text-center text-xs font-black text-black border-t-4 border-double border-black pt-6">
         <p className="font-comic-display text-lg tracking-wider">
-          👊 CON CUALQUIER BOTÓN QUE PULSES, RECIBIRÁS UN IMPACTO EN FORMA DE FRASE LECCIÓN 👊
+          🔴 ¡PULSA EL BOTÓN ROJO CÓSMICO PARA RECIBIR LA ENERGÍA DE TU NIETA FAVORITA! 🔴
         </p>
         <p className="mt-2 text-zinc-600 font-mono">
-          Superabuelo 3000 © 2026. Hecho para combatir la tristeza urbana con croquetas y pantuflazos guiados por IA.
+          Superabuelo 3000 © 2026. Hecho para combatir la tristeza urbana con croquetas, cariño sincero y pantuflazos guiados por IA.
         </p>
       </footer>
     </div>

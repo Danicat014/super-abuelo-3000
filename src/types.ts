@@ -28,6 +28,17 @@ export interface HeroProfile {
   look: ComicLookConfig;
 }
 
+export interface AnimalProfile {
+  name: string;
+  type: 'gato' | 'paloma' | 'perro' | 'loro' | 'dentadura';
+  glasses: 'ninguna' | 'redondas' | 'sol-retro' | 'antifaz' | 'monoculo';
+  accessory: 'ninguno' | 'capa-roja' | 'capa-azul' | 'bufanda-tartan' | 'corbatin-oro';
+  weapon: 'ninguno' | 'bocadillo' | 'rayo-laser' | 'varita-magica' | 'mini-baston';
+  outfitColor: string; // colors: bg-red-600, etc.
+  actionPhrase: string;
+  backstory: string;
+}
+
 export interface DialogueLine {
   speaker: string;
   text: string;
@@ -46,3 +57,16 @@ export interface SoundboardPhrase {
   soundEffect: string; // "¡ZAS!", "¡PAF!", "¡KA-POW!", etc.
   comicQuote: string;  // Detailed quote from grandpa
 }
+
+export interface PillReminder {
+  id: string;
+  name: string;
+  dosage: string;
+  time: string;
+  frequency: string; // e.g. "Diario", "Cada 8 horas"
+  takenToday: boolean;
+  notes?: string;
+  color: string; // bg-red-400, bg-yellow-400, bg-blue-400, bg-emerald-400
+  days?: string[]; // Active days of the week (e.g. ['Lunes', 'Miércoles'])
+}
+

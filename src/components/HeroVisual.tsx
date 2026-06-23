@@ -499,52 +499,63 @@ export default function HeroVisual({ look, className = '' }: HeroVisualProps) {
           />
 
           {/* Forest of Forehead wrinkleys for authentic Abuelo look */}
-          <path d="M 92,48 C 96,44 106,44 110,48" stroke="#000" strokeWidth="2.5" fill="none" opacity="0.4" strokeLinecap="round" />
-          <path d="M 95,52 C 98,49 104,49 107,52" stroke="#000" strokeWidth="2" fill="none" opacity="0.3" strokeLinecap="round" />
+          <path d="M 92,44 C 96,41 106,41 110,44" stroke="#000" strokeWidth="2" fill="none" opacity="0.45" strokeLinecap="round" />
+          <path d="M 95,48 C 98,45 104,45 107,48" stroke="#000" strokeWidth="1.8" fill="none" opacity="0.35" strokeLinecap="round" />
 
-          {/* TWO GIANT EXAGGERATED COMIC EYES (They must touch in the center for Bruguera style!) */}
-          <ellipse cx="89" cy="65" rx="14" ry="17" fill="#ffffff" stroke="#000" strokeWidth="4" />
-          <ellipse cx="113" cy="65" rx="14" ry="17" fill="#ffffff" stroke="#000" strokeWidth="4" />
+          {/* DYNAMIC RETRO-COMIC RED BLUSH LINES (Manuel Alvarez Signature Cheek Blush) */}
+          {/* Left cheek lines */}
+          <line x1="74" y1="81" x2="78" y2="86" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+          <line x1="77" y1="80" x2="81" y2="85" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+          {/* Right cheek lines */}
+          <line x1="126" y1="81" x2="122" y2="86" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+          <line x1="123" y1="80" x2="119" y2="85" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
 
-          {/* Crossed Pupils (Slightly lazy, extremely expressive and goofy!) */}
-          <circle cx="93" cy="67" r="4.5" fill="#000000" />
-          <circle cx="109" cy="67" r="4.5" fill="#000000" />
-          {/* Sparkly reflection dots */}
-          <circle cx="94.5" cy="65.5" r="1.5" fill="#ffffff" />
-          <circle cx="110.5" cy="65.5" r="1.5" fill="#ffffff" />
+          {/* TWO GIANT EXAGGERATED COMIC EYES (Vertically-stretched ovals, overlapping slightly in the center for that distinct AlaBatcueva look!) */}
+          <ellipse cx="88" cy="62" rx="14" ry="22" fill="#ffffff" stroke="#000" strokeWidth="4.5" />
+          <ellipse cx="112" cy="62" rx="14" ry="22" fill="#ffffff" stroke="#000" strokeWidth="4.5" />
 
-          {/* EYE DETAILS / EXCITED BAGS BOTTOM LINES */}
-          <path d="M 78,82 Q 88,86 94,80" fill="none" stroke="#000" strokeWidth="1.5" opacity="0.5" />
-          <path d="M 124,82 Q 114,86 108,80" fill="none" stroke="#000" strokeWidth="1.5" opacity="0.5" />
+          {/* Vertical Oval Pupils (Very expressive and slightly crossed/goofy and alive!) */}
+          <ellipse cx="91" cy="64" rx="4" ry="10" fill="#000000" />
+          <ellipse cx="109" cy="64" rx="4" ry="10" fill="#000000" />
+          
+          {/* Sparkly reflection dots inside pupils (Giving life and depth!) */}
+          <circle cx="91" cy="60" r="1.5" fill="#ffffff" />
+          <circle cx="109" cy="60" r="1.5" fill="#ffffff" />
+          <circle cx="92.5" cy="67" r="0.7" fill="#ffffff" />
+          <circle cx="110.5" cy="67" r="0.7" fill="#ffffff" />
 
-          {/* LARGE FURIOUS BUSHY EYEBROWS (Very expressive) */}
-          <path d="M 73,50 Q 88,38 101,52" fill="none" stroke="#000000" strokeWidth="6" strokeLinecap="round" />
-          <path d="M 101,52 Q 114,38 129,50" fill="none" stroke="#000000" strokeWidth="6" strokeLinecap="round" />
+          {/* EYE DETAILS / EXCITED BAGS BOTTOM LINES (Gives that slightly sleepy/funny middle-aged comic vibe) */}
+          <path d="M 77,84 Q 88,88 94,82" fill="none" stroke="#000" strokeWidth="2" opacity="0.65" strokeLinecap="round" />
+          <path d="M 125,84 Q 114,88 108,82" fill="none" stroke="#000" strokeWidth="2" opacity="0.65" strokeLinecap="round" />
+
+          {/* LARGE EXTREMELY EXPRESSIVE COMIC EYEBROWS */}
+          <path d="M 72,44 Q 88,32 101,47" fill="none" stroke="#000000" strokeWidth="6" strokeLinecap="round" />
+          <path d="M 101,47 Q 114,32 129,44" fill="none" stroke="#000000" strokeWidth="6" strokeLinecap="round" />
 
           {/* OPTIONAL GLASSES CONFIGURATION */}
           {look.glasses !== 'ninguna' && (
             <g id="retro-frames" className="z-20">
               {look.glasses === 'redondas' && (
                 <>
-                  <circle cx="89" cy="65" r="15" fill="none" stroke="#d97706" strokeWidth="4.5" />
-                  <circle cx="113" cy="65" r="15" fill="none" stroke="#d97706" strokeWidth="4.5" />
-                  <circle cx="89" cy="65" r="13" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
-                  <circle cx="113" cy="65" r="13" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
-                  <path d="M 101,65 L 105,65" stroke="#d97706" strokeWidth="4.5" />
+                  <circle cx="88" cy="62" r="17" fill="none" stroke="#d97706" strokeWidth="4.5" />
+                  <circle cx="112" cy="62" r="17" fill="none" stroke="#d97706" strokeWidth="4.5" />
+                  <circle cx="88" cy="62" r="14" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
+                  <circle cx="112" cy="62" r="14" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
+                  <path d="M 98,62 L 102,62" stroke="#d97706" strokeWidth="4.5" />
                 </>
               )}
               {look.glasses === 'rectangulares' && (
                 <>
-                  <rect x="73" y="52" width="28" height="24" rx="4" fill="none" stroke="#1e293b" strokeWidth="4.5" />
-                  <rect x="101" y="52" width="28" height="24" rx="4" fill="none" stroke="#1e293b" strokeWidth="4.5" />
-                  <rect x="75" y="54" width="24" height="20" rx="3" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
-                  <rect x="103" y="54" width="24" height="20" rx="3" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
-                  <path d="M 97,64 L 105,64" stroke="#1e293b" strokeWidth="4.5" />
+                  <rect x="71" y="44" width="31" height="34" rx="4" fill="none" stroke="#1e293b" strokeWidth="4.5" />
+                  <rect x="100" y="44" width="31" height="34" rx="4" fill="none" stroke="#1e293b" strokeWidth="4.5" />
+                  <rect x="73" y="46" width="27" height="30" rx="3" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
+                  <rect x="102" y="46" width="27" height="30" rx="3" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
+                  <path d="M 96,62 L 104,62" stroke="#1e293b" strokeWidth="4.5" />
                 </>
               )}
               {look.glasses === 'modernas' && (
                 <polygon 
-                  points="70,52 132,52 126,72 76,72" 
+                  points="68,42 134,42 126,76 76,76" 
                   fill="url(#lens-shine)" 
                   fillOpacity="0.75" 
                   stroke="#000" 
@@ -553,57 +564,69 @@ export default function HeroVisual({ look, className = '' }: HeroVisualProps) {
               )}
               {look.glasses === 'antifaz' && (
                 <>
-                  {/* Domino mask */}
+                  {/* Domino mask tailored for tall comic eyes */}
                   <path 
-                    d="M 68,62 
-                       Q 88,42 101,57 
-                       Q 114,42 134,62 
-                       Q 123,84 101,66 
-                       Q 79,84 68,62 Z" 
+                    d="M 68,58 
+                       Q 88,38 101,53 
+                       Q 114,38 134,58 
+                       Q 123,86 101,68 
+                       Q 79,86 68,58 Z" 
                     fill="url(#cape-gradient)" 
                     stroke="#000" 
                     strokeWidth="4.5" 
                     strokeLinejoin="round"
                   />
                   {/* Eye openings inside domino mask */}
-                  <ellipse cx="89" cy="65" rx="10" ry="12" fill="#fff" stroke="#000" strokeWidth="3.5" />
-                  <ellipse cx="113" cy="65" rx="10" ry="12" fill="#fff" stroke="#000" strokeWidth="3.5" />
+                  <ellipse cx="88" cy="62" rx="10" ry="15" fill="#fff" stroke="#000" strokeWidth="3.5" />
+                  <ellipse cx="112" cy="62" rx="10" ry="15" fill="#fff" stroke="#000" strokeWidth="3.5" />
                   {/* Pupils redrawn to stay crisp inside mask holes */}
-                  <circle cx="93" cy="67" r="4" fill="#000" />
-                  <circle cx="109" cy="67" r="4" fill="#000" />
-                  <circle cx="94.5" cy="65.5" r="1.5" fill="#fff" />
-                  <circle cx="110.5" cy="65.5" r="1.5" fill="#fff" />
+                  <ellipse cx="91" cy="64" rx="4" ry="9" fill="#000" />
+                  <ellipse cx="109" cy="64" rx="4" ry="9" fill="#000" />
+                  <circle cx="91" cy="60" r="1.5" fill="#fff" />
+                  <circle cx="109" cy="60" r="1.5" fill="#fff" />
                 </>
               )}
               {look.glasses === 'sol-retro' && (
                 <>
                   {/* Cyber thug look glasses */}
-                  <polygon points="71,55 99,55 95,73 74,73" fill="#111827" stroke="#000" strokeWidth="4" />
-                  <polygon points="103,55 131,55 127,73 107,73" fill="#111827" stroke="#000" strokeWidth="4" />
-                  <path d="M 98,62 L 104,62" stroke="#111827" strokeWidth="4" />
-                  <line x1="75" y1="58" x2="84" y2="70" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
-                  <line x1="107" y1="58" x2="116" y2="70" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
+                  <polygon points="70,48 98,48 94,76 74,74" fill="#111827" stroke="#000" strokeWidth="4" />
+                  <polygon points="102,48 130,48 126,76 106,74" fill="#111827" stroke="#000" strokeWidth="4" />
+                  <path d="M 97,60 L 103,60" stroke="#111827" strokeWidth="4" />
+                  <line x1="74" y1="52" x2="84" y2="68" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
+                  <line x1="106" y1="52" x2="116" y2="68" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
                 </>
               )}
               {look.glasses === 'monoculo' && (
                 <>
-                  <circle cx="89" cy="65" r="15" fill="none" stroke="url(#gold-gradient)" strokeWidth="5.5" />
-                  <circle cx="89" cy="65" r="12" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
-                  <path d="M 74,65 Q 63,82 61,102" fill="none" stroke="url(#gold-gradient)" strokeWidth="2.5" strokeDasharray="3,3" />
-                  <path d="M 95,57 A 10,10 0 0, 1 97,69" fill="none" stroke="#fff" strokeWidth="2" opacity="0.75" />
+                  <circle cx="88" cy="62" r="17" fill="none" stroke="url(#gold-gradient)" strokeWidth="5.5" />
+                  <circle cx="88" cy="62" r="14" fill="url(#lens-shine)" stroke="none" pointerEvents="none" />
+                  <path d="M 73,62 Q 62,80 60,100" fill="none" stroke="url(#gold-gradient)" strokeWidth="2.5" strokeDasharray="3,3" />
+                  <path d="M 94,54 A 10,10 0 0, 1 96,66" fill="none" stroke="#fff" strokeWidth="2" opacity="0.75" />
                 </>
               )}
             </g>
           )}
 
-          {/* WIDE COGENT SMILE WITH MISSING OR FUNNY RETRO TEETH */}
+          {/* BRIGHT WIDE RUBBER-HOSE STYLE LAUGHING MOUTH */}
           <g id="retro-crooked-mouth">
-            <path d="M 83,90 Q 101,114 119,90 Z" fill="#991b1b" stroke="#000" strokeWidth="4.5" />
-            {/* The signature "spanish comic" white square gap tooth */}
-            <rect x="91" y="90" width="8" height="6" fill="#ffffff" stroke="#000" strokeWidth="2.5" rx="1.5" />
-            <rect x="103" y="90" width="8" height="6" fill="#ffffff" stroke="#000" strokeWidth="2.5" rx="1.5" />
-            {/* Hot pink tongue */}
-            <path d="M 92,104 Q 101,96 110,104 Z" fill="#f43f5e" />
+            {/* Back open mouth with deep red gradient */}
+            <path 
+              d="M 75,86 C 72,107 129,107 126,86 C 122,83 79,83 75,86 Z" 
+              fill="url(#gum-gradient)" 
+              stroke="#000" 
+              strokeWidth="4.5" 
+              strokeLinejoin="round" 
+            />
+            {/* Two funny individual cartoon rounded gap teeth at the top like Donald/Mickey comic style! */}
+            <rect x="85" y="84" width="10" height="7" fill="url(#dentist-shine)" stroke="#000" strokeWidth="2.5" rx="1.8" />
+            <rect x="106" y="84" width="10" height="7" fill="url(#dentist-shine)" stroke="#000" strokeWidth="2.5" rx="1.8" />
+            {/* Cute fat happy tongue */}
+            <path 
+              d="M 85,97 C 88,91 114,91 117,97 C 114,103 88,103 85,97 Z" 
+              fill="#f43f5e" 
+              stroke="#000" 
+              strokeWidth="1.5" 
+            />
           </g>
 
           {/* MUSTACHE TYPE CONFIGURATIONS */}
