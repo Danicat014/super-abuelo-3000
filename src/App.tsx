@@ -24,6 +24,7 @@ import HeroVisual from './components/HeroVisual';
 import ComicPanel from './components/ComicPanel';
 import PillScheduler from './components/PillScheduler';
 import AnnualScheduler from './components/AnnualScheduler';
+import AchievementCamera from './components/AchievementCamera';
 
 // List of awesome retro colors for avatar suit customizer
 const OUTFIT_COLORS = [
@@ -130,7 +131,20 @@ export default function App() {
   const [showCustomizer, setShowCustomizer] = useState(false);
 
   // Active Main tab: default to 'scheduler' (medicamentos y doctor consultas)
-  const [activeMainTab, setActiveMainTab] = useState<'scheduler' | 'superheroe' | 'afecto'>('scheduler');
+  const [activeMainTab, setActiveMainTab] = useState<'scheduler' | 'alarm' | 'superheroe' | 'afecto' | 'logros'>('scheduler');
+
+  // Welcome/Start screen entered state
+  const [hasEntered, setHasEntered] = useState(false);
+  
+  // Real-time clock for the startup screen
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Side Effect: Save hero to local storage
   useEffect(() => {
@@ -336,8 +350,127 @@ export default function App() {
       {/* Halftone Overlay Pattern matching the design template */}
       <div className="absolute inset-0 opacity-10 pointer-events-none z-0" style={{ backgroundImage: 'radial-gradient(#000 2px, transparent 0)', backgroundSize: '15px 15px' }}></div>
 
-      {/* Retro comic header top bar */}
-      <header id="comic-header-bar" className="relative z-10 flex flex-col sm:flex-row justify-between items-center bg-[#FFD700] border-8 border-black p-4 mb-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] gap-4">
+      {/* Floating global Comic Sound Exclamation Badge Toast */}
+      <AnimatePresence>
+        {comicToast && (
+          <motion.div
+            initial={{ scale: 0, rotate: -30 }}
+            animate={{ scale: 1.2, rotate: 15 }}
+            exit={{ scale: 0, opacity: 0 }}
+            className="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-red-600 text-yellow-300 font-comic-display text-4xl sm:text-6xl px-6 py-3 border-4 border-black rounded-xl shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wide pointer-events-none select-none"
+          >
+            {comicToast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence mode="wait">
+        {!hasEntered ? (
+          <motion.div
+            key="welcome-screen"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.25 }}
+            className="relative z-10 max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-140px)] py-8 px-4"
+          >
+            {/* Comic Header in Welcome page */}
+            <div className="bg-[#FFD700] border-8 border-black p-6 w-full text-center shadow-[10px_10px_0px_rgba(0,0,0,1)] rounded-3xl relative overflow-hidden mb-8">
+              <div className="absolute inset-0 opacity-10 pointer-events-none z-0" style={{ backgroundImage: 'radial-gradient(#000 2px, transparent 0)', backgroundSize: '15px 15px' }}></div>
+              <div className="absolute top-2 right-2 bg-red-600 text-white font-comic-display text-xs px-3 py-1 border-2 border-black rotate-[5deg] uppercase shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                ¡BIENVENIDO!
+              </div>
+              
+              <div className="bg-white border-4 border-black px-6 py-3 inline-block rotate-[-1deg] shadow-[4px_4px_0px_rgba(255,69,0,1)] mb-4">
+                <h1 className="text-3xl sm:text-5xl font-black italic uppercase tracking-tighter text-black font-comic-display">
+                  ★ SUPERABUELO 3000 ★
+                </h1>
+              </div>
+              <p className="text-black font-black text-xs sm:text-sm uppercase font-comic-display tracking-widest">
+                EL CENTRO DE OPERACIONES MÁSTICAS PARA TU SALUD Y LOGROS
+              </p>
+            </div>
+
+            {/* Central Dashboard Card: Avatar left, Clock & Start button right */}
+            <div className="bg-white border-8 border-black w-full rounded-3xl p-6 sm:p-8 shadow-[10px_10px_0px_rgba(0,0,0,1)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
+              <div className="absolute top-4 right-4 bg-purple-600 text-white font-comic-display text-[10px] sm:text-xs px-2 py-1 border-2 border-black rotate-[-3deg] shadow-[2px_2px_0px_rgba(0,0,0,1)] z-10">
+                SISTEMA EN LÍNEA
+              </div>
+
+              {/* LEFT SIDE: Avatar presentation */}
+              <div className="col-span-1 md:col-span-5 flex flex-col items-center">
+                <div className="bg-[#FFD700] border-4 border-black p-2.5 rounded-xl shadow-[4px_4px_0px_rgba(0,0,0,1)] text-center w-full max-w-[260px] mb-4">
+                  <span className="font-comic-display text-xs font-black uppercase text-black block truncate">
+                    🦸 {hero.heroName}
+                  </span>
+                </div>
+                <div className="bg-yellow-50 border-4 border-black p-3 rounded-2xl shadow-[4px_4px_0px_rgba(0,0,0,0.15)] w-full max-w-[260px] relative aspect-square flex items-center justify-center">
+                  <HeroVisual look={hero.look} className="w-full h-full" />
+                </div>
+              </div>
+
+              {/* RIGHT SIDE: Clock and Enter Action */}
+              <div className="col-span-1 md:col-span-7 flex flex-col justify-center items-center text-center md:items-start md:text-left gap-6 w-full">
+                {/* Dynamic Clock Section */}
+                <div className="w-full bg-cyan-50 border-4 border-black p-5 rounded-2xl shadow-[5px_5px_0px_rgba(0,0,0,1)] text-center">
+                  <span className="bg-red-600 text-white font-comic-display text-[10px] font-black uppercase px-2 py-0.5 border-2 border-black rotate-[-1.5deg] inline-block mb-3">
+                    ⏰ HORA DE NUESTROS HÉROES
+                  </span>
+                  
+                  {/* Big Live Digital Clock */}
+                  <div className="font-mono text-4xl sm:text-5xl font-extrabold tracking-widest text-black flex items-center justify-center gap-1">
+                    <span className="bg-black text-yellow-300 px-3 py-1.5 rounded-xl border-2 border-zinc-700 shadow-inner">
+                      {currentTime.toLocaleTimeString('es-ES', { hour: '2-digit', hour12: false })}
+                    </span>
+                    <span className="animate-pulse text-zinc-900 font-bold">:</span>
+                    <span className="bg-black text-yellow-300 px-3 py-1.5 rounded-xl border-2 border-zinc-700 shadow-inner">
+                      {currentTime.toLocaleTimeString('es-ES', { minute: '2-digit' })}
+                    </span>
+                    <span className="animate-pulse text-zinc-900 font-bold">:</span>
+                    <span className="bg-black text-red-500 px-2 py-1 rounded-lg border-2 border-zinc-700 shadow-inner text-2xl sm:text-3xl">
+                      {currentTime.toLocaleTimeString('es-ES', { second: '2-digit' })}
+                    </span>
+                  </div>
+
+                  {/* Complete Day Date */}
+                  <div className="mt-3 text-[11px] sm:text-xs font-black uppercase text-zinc-800 tracking-wider font-comic-display">
+                    📅 {currentTime.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  </div>
+                </div>
+
+                {/* Súper Asistente Dialog balloon */}
+                <div className="bg-amber-50 border-3 border-black p-4 rounded-xl relative shadow-[3px_3px_0px_rgba(0,0,0,1)] italic text-xs font-semibold leading-relaxed w-full">
+                  <span className="absolute -top-2.5 left-4 bg-amber-400 text-black text-[9px] font-black uppercase px-2 py-0.2 border-2 border-black">
+                    🤖 SÚPER ASISTENTE
+                  </span>
+                  "¡Mi Súper! Son exactamente las {currentTime.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. Todo el panel táctil de salud, pastilleros y la súper cámara de logros están listos para la acción. ¡Adelante!"
+                </div>
+
+                {/* START ENTER BUTTON */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasEntered(true);
+                    handleGenericButtonClick('¡Súper Sistemas Activados! Todo en marcha, mi capitán.', '¡DESPEGUE! 🚀');
+                  }}
+                  className="w-full py-4 px-6 font-comic-display text-base sm:text-xl font-black uppercase border-4 border-black bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl cursor-pointer transition-all shadow-[6px_6px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none animate-bounce hover:animate-none flex items-center justify-center gap-2"
+                >
+                  ⚡ ¡ABRIR LA APLICACIÓN!
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="main-app"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="w-full flex flex-col"
+          >
+            {/* Retro comic header top bar */}
+            <header id="comic-header-bar" className="relative z-10 flex flex-col sm:flex-row justify-between items-center bg-[#FFD700] border-8 border-black p-4 mb-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] gap-4">
         <div className="bg-white border-4 border-black px-6 py-2 rotate-[-1.5deg] shadow-[4px_4px_0px_0px_rgba(255,69,0,1)]">
           <h1 className="text-3xl sm:text-5xl font-black italic uppercase tracking-tighter text-black flex items-center gap-2 font-comic-display">
             ★ SUPERABUELO 3000 ★
@@ -357,20 +490,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Floating global Comic Sound Exclamation Badge Toast */}
-      <AnimatePresence>
-        {comicToast && (
-          <motion.div
-            initial={{ scale: 0, rotate: -30 }}
-            animate={{ scale: 1.2, rotate: 15 }}
-            exit={{ scale: 0, opacity: 0 }}
-            className="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-red-600 text-yellow-300 font-comic-display text-4xl sm:text-6xl px-6 py-3 border-4 border-black rounded-xl shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] uppercase tracking-wide pointer-events-none select-none"
-          >
-            {comicToast}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Pestañas de Navegación Principal */}
       <nav id="main-navigation-tabs" className="relative z-10 max-w-7xl mx-auto px-4 mb-4">
         <div className="flex flex-col md:flex-row gap-3 border-4 border-black p-2 bg-yellow-50 rounded-2xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
@@ -383,11 +502,27 @@ export default function App() {
             }}
             className={`flex-1 py-3 px-4 font-comic-display text-sm sm:text-base font-black uppercase text-center border-4 border-black transition-all cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none ${
               activeMainTab === 'scheduler'
-                ? 'bg-emerald-400 hover:bg-emerald-300 text-black translate-y-0.5 shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                ? 'bg-emerald-400 hover:bg-emerald-300 text-black translate-y-0.5 shadow-[2px_2px_0px_rgba(244,63,94,1)]'
                 : 'bg-white hover:bg-zinc-100 text-black'
             }`}
           >
             <span className="text-xl">🩺</span> Tu Pastillero y Consultas
+          </button>
+
+          <button
+            id="tab-btn-alarm"
+            type="button"
+            onClick={() => {
+              setActiveMainTab('alarm');
+              handleGenericButtonClick('Abriendo la sintonía de tu alarma móvil de salud.', '¡ALARMA! ⏰');
+            }}
+            className={`flex-1 py-3 px-4 font-comic-display text-sm sm:text-base font-black uppercase text-center border-4 border-black transition-all cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none ${
+              activeMainTab === 'alarm'
+                ? 'bg-amber-400 hover:bg-amber-350 text-black translate-y-0.5 shadow-[2px_2px_0px_rgba(217,119,6,1)]'
+                : 'bg-white hover:bg-zinc-100 text-black'
+            }`}
+          >
+            <span className="text-xl">⏰</span> Alarma Móvil de Salud
           </button>
           
           <button
@@ -421,6 +556,22 @@ export default function App() {
           >
             <span className="text-xl">❤️</span> Cartas de tu Nieta
           </button>
+
+          <button
+            id="tab-btn-logros"
+            type="button"
+            onClick={() => {
+              setActiveMainTab('logros');
+              handleGenericButtonClick('Abriendo la súper cámara de hazañas y logros.', '¡FOTO-ELOGIOS! 🏆');
+            }}
+            className={`flex-1 py-3 px-4 font-comic-display text-sm sm:text-base font-black uppercase text-center border-4 border-black transition-all cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none ${
+              activeMainTab === 'logros'
+                ? 'bg-cyan-400 hover:bg-cyan-300 text-black translate-y-0.5 shadow-[2px_2px_0px_rgba(0,0,0,1)]'
+                : 'bg-white hover:bg-zinc-100 text-black'
+            }`}
+          >
+            <span className="text-xl">🏆</span> ¡Tus Logros!
+          </button>
         </div>
       </nav>
 
@@ -437,6 +588,7 @@ export default function App() {
             {/* SECTION: MEDICATION SCHEDULER (El pastillero místico) */}
             <section className="max-w-5xl mx-auto px-4 mt-4">
               <PillScheduler 
+                activeView="pills"
                 gender={hero.look.gender}
                 onNotification={(text, effect) => triggerBubble(text, effect)}
               />
@@ -445,6 +597,26 @@ export default function App() {
             {/* SECTION: ANNUAL CHECKUPS SCHEDULER (Planificador de Consultas Médicas Anuales) */}
             <section className="max-w-5xl mx-auto px-4 pb-8">
               <AnnualScheduler 
+                gender={hero.look.gender}
+                onNotification={(text, effect) => triggerBubble(text, effect)}
+              />
+            </section>
+          </motion.div>
+        )}
+
+        {activeMainTab === 'alarm' && (
+          <motion.div
+            key="alarm-tab"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-8 relative z-10"
+          >
+            {/* SECTION: HEALTH MOBILE ALARM */}
+            <section className="max-w-5xl mx-auto px-4 mt-4">
+              <PillScheduler 
+                activeView="alarm"
                 gender={hero.look.gender}
                 onNotification={(text, effect) => triggerBubble(text, effect)}
               />
@@ -1145,6 +1317,28 @@ export default function App() {
           </AnimatePresence>
         </div>
       </section>
+          </motion.div>
+        )}
+
+        {activeMainTab === 'logros' && (
+          <motion.div
+            key="logros-tab"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-8 relative z-10"
+          >
+            <section className="max-w-5xl mx-auto px-4 mt-4">
+              <AchievementCamera 
+                gender={hero.look.gender}
+                heroName={hero.heroName}
+                onNotification={(text, effect) => triggerBubble(text, effect)}
+              />
+            </section>
+          </motion.div>
+        )}
+      </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

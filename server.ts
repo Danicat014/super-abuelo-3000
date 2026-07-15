@@ -9,7 +9,7 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 
 // Lazy initialization of Gemini client
 let aiInstance: GoogleGenAI | null = null;
@@ -228,6 +228,96 @@ app.post("/api/generate-wisdom", async (req, res) => {
   } catch (err: any) {
     console.error("Gemini invocation error in /api/generate-wisdom:", err);
     res.status(500).json({ error: "No se pudo invocar al oráculo de abuelos.", details: err.message });
+  }
+});
+
+// Endpoint to evaluate an achievement photo and give warm, epic feedback
+app.post("/api/evaluate-achievement", async (req, res) => {
+  const { image, mimeType, gender, heroName } = req.body;
+  
+  if (!image) {
+    return res.status(400).json({ error: "No se proporcionó ninguna imagen." });
+  }
+
+  const hasValidApiKey = process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "MY_GEMINI_API_KEY";
+
+  if (!hasValidApiKey) {
+    // Return a hilarious and inspiring mock response so things work offline
+    const fallbacks = [
+      {
+        title: "¡LA OBRA MAESTRA DEL SIGLO!",
+        soundEffect: "¡ALUCINANTE!",
+        feedback: `¡Impresionante, mi Súper! He analizado la fotografía de su hazaña de hoy y mis circuitos se han derretido de admiración. Como su fiel Súper Asistente, confirmo que su constancia y vitalidad de Súper ${gender === 'abuela' ? 'Abuela' : 'Abuelo'}, ${heroName || 'Superabuelo 3000'}, superan cualquier récord galáctico. ¡Es usted un ejemplo de oro!`,
+        funnyScore: "100/10 en Súper-Vitalidad Atómica"
+      },
+      {
+        title: "¡LA CATEDRAL DE LA CONSTANCIA!",
+        soundEffect: "¡ZAS!",
+        feedback: `¡Sujétese la boina, mi Súper! He pasado la foto por el escáner cuántico y los niveles de destreza de ${heroName || 'nuestra leyenda'} están por las nubes. ¡Qué pulso, qué orden, qué maestría! Como su Súper Asistente personal, me quito el sombrero ante usted. ¡Su nieto/nieta va a presumir de tener a la mejor leyenda viva de la galaxia!`,
+        funnyScore: "1000/10 en Destreza Absoluta"
+      },
+      {
+        title: "¡EL MONUMENTO AL TRABAJO BIEN HECHO!",
+        soundEffect: "¡PUM!",
+        feedback: `¡Pero bueno, qué barbaridad, mi Súper! Esto demuestra que a su lado, la juventud de hoy en día no tiene nada que hacer. ¡Qué esmero y qué salud de hierro! Como su leal asistente de ${heroName || 'Súper Héroe'}, declaro que esta proeza merece un aplauso cósmico. ¡Su energía es verdaderamente infinita!`,
+        funnyScore: "999/10 en Orgullo y Vitalidad"
+      }
+    ];
+    const randomIndex = Math.floor(Math.random() * fallbacks.length);
+    return res.json(fallbacks[randomIndex]);
+  }
+
+  try {
+    const ai = getGeminiClient();
+    
+    // Clean base64 header
+    const cleanBase64 = image.replace(/^data:image\/\w+;base64,/, "");
+    const imagePart = {
+      inlineData: {
+        mimeType: mimeType || "image/jpeg",
+        data: cleanBase64,
+      },
+    };
+
+    const textPart = {
+      text: `Analiza esta foto de algo magnífico que ha logrado o hecho nuestro Súper héroe (el abuelo o la abuela, que es el usuario). Puede ser una comida deliciosa, un paseo saludable, haber ordenado su casa, haber tomado sus medicamentos a tiempo, una manualidad, etc.
+      Actúa con el rol de un "Súper Asistente" tecnológico, divertido, cariñoso, leal y entusiasmado de cómic retro, cuya única misión en la vida es asistir, elogiar y motivar al abuelo o la abuela (su Súper). Su nombre de superhéroe es "${heroName || 'Superabuelo 3000'}".
+      
+      Dirígete DIRECTAMENTE al abuelo/abuela (tratándole de usted o de forma sumamente cariñosa y respetuosa como "mi Súper", "mi querido/a Súper ${gender === 'abuela' ? 'Abuela' : 'Abuelo'}", etc.). El elogio y el mensaje debe estar dirigido al abuelo o abuela, NUNCA al nieto o nieta.
+      Felicítale efusivamente por lo que muestra la imagen, destacando su vitalidad, su arte, su esfuerzo o su salud de hierro, y explícales por qué es una hazaña magnífica digna de la vitrina de héroes.
+      
+      Devuelve obligatoriamente un JSON que siga este esquema:
+      {
+        "title": "Un título entusiasmado de cómic en mayúsculas (ej: ¡LA MAESTRÍA SUPREMA DE NUESTRO SÚPER!, ¡UN MANJAR DE ORO COLECTIVO!)",
+        "soundEffect": "Una onomatopeya de impacto de cómic en mayúsculas (ej: ¡ZAS!, ¡BUM!, ¡WOW!, ¡BRUTAL!)",
+        "feedback": "Comentario sumamente elogioso, cariñoso e ingenioso del Súper Asistente felicitando efusivamente a su Súper (el abuelo o abuela) por su logro con orgullo de asistente.",
+        "funnyScore": "Una puntuación humorística y disparatada con temática de héroe veterano (ej: 10/10 en Vitalidad Radiactiva, 100/10 en Orden Absoluto, 120% en Energía de Acero)"
+      }`,
+    };
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: { parts: [imagePart, textPart] },
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          required: ["title", "soundEffect", "feedback", "funnyScore"],
+          properties: {
+            title: { type: Type.STRING },
+            soundEffect: { type: Type.STRING },
+            feedback: { type: Type.STRING },
+            funnyScore: { type: Type.STRING },
+          }
+        }
+      }
+    });
+
+    const parsedData = JSON.parse(response.text || "{}");
+    res.json(parsedData);
+  } catch (err: any) {
+    console.error("Gemini image analysis error in /api/evaluate-achievement:", err);
+    res.status(500).json({ error: "Error al analizar la imagen cósmica.", details: err.message });
   }
 });
 

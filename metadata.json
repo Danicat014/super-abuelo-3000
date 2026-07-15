@@ -1,6 +1,6 @@
 {
   "name": "Superabuelo 3000",
   "description": "Una genial fábrica y simulador de súper abuelos héroes con humor, frases míticas, misiones de calle y estilo de cómic interactivo.",
-  "requestFramePermissions": ["geolocation"],
+  "requestFramePermissions": ["geolocation", "camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

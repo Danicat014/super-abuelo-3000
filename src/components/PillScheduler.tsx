@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 interface PillSchedulerProps {
   gender: 'abuelo' | 'abuela';
   onNotification: (text: string, effect: string) => void;
+  activeView: 'pills' | 'alarm';
 }
 
 const PILL_COLORS = [
@@ -40,35 +41,101 @@ const playAlarmSound = () => {
     if (!AudioContextClass) return { stop: () => {} };
     const ctx = new AudioContextClass();
     
+    // Auto resume if suspended
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    
     let isPlaying = true;
+    let tick = 0;
+    
     const interval = setInterval(() => {
       if (!isPlaying) return;
+      
+      // Dual-tone ambulance-style siren sound
+      const freq = tick % 2 === 0 ? 880 : 660;
+      tick++;
+      
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
       gain.connect(ctx.destination);
       
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
       
       osc.start();
-      osc.stop(ctx.currentTime + 0.3);
-    }, 500);
+      osc.stop(ctx.currentTime + 0.5);
+    }, 550);
 
     return {
       stop: () => {
         isPlaying = false;
         clearInterval(interval);
-        ctx.close();
+        ctx.close().catch(() => {});
       }
     };
   } catch (err) {
     console.error("Web Audio not supported or failed to start", err);
     return { stop: () => {} };
   }
+};
+
+const matchCityTimezone = (city: string): string | null => {
+  if (!city) return null;
+  const normalized = city.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (normalized.includes("madrid") || normalized.includes("barcelona") || normalized.includes("sevilla") || normalized.includes("valencia") || normalized.includes("malaga") || normalized.includes("zaragoza") || normalized.includes("murcia") || normalized.includes("palma") || normalized.includes("bilbao") || normalized.includes("alicante") || normalized.includes("cordoba") || normalized.includes("valladolid") || normalized.includes("vigo") || normalized.includes("gijon") || normalized.includes("coruna") || normalized.includes("granada") || normalized.includes("vitoria") || normalized.includes("oviedo") || normalized.includes("pamplona") || normalized.includes("almeria") || normalized.includes("san sebastian") || normalized.includes("burgos") || normalized.includes("santander") || normalized.includes("toledo") || normalized.includes("santiago de compostela") || normalized.includes("segovia") || normalized.includes("salamanca") || normalized.includes("cadiz") || normalized.includes("jaen") || normalized.includes("huelva") || normalized.includes("badajoz") || normalized.includes("caceres") || normalized.includes("girona") || normalized.includes("tarragona") || normalized.includes("lleida") || normalized.includes("castellon") || normalized.includes("albacete") || normalized.includes("cuenca") || normalized.includes("ciudad real") || normalized.includes("guadalajara") || normalized.includes("avila") || normalized.includes("soria") || normalized.includes("zamora") || normalized.includes("palencia") || normalized.includes("leon") || normalized.includes("orense") || normalized.includes("lugo") || normalized.includes("pontevedra") || normalized.includes("huesca") || normalized.includes("teruel")) {
+    return "Europe/Madrid";
+  }
+  if (normalized.includes("canarias") || normalized.includes("palmas") || normalized.includes("tenerife") || normalized.includes("lanzarote") || normalized.includes("fuerteventura") || normalized.includes("hierro") || normalized.includes("gomera") || normalized.includes("palma") || normalized.includes("portugal") || normalized.includes("lisboa")) {
+    return "Atlantic/Canary";
+  }
+  if (normalized.includes("buenos aires") || normalized.includes("argentina") || normalized.includes("rosario") || normalized.includes("cordoba arg") || normalized.includes("mendoza") || normalized.includes("uruguay") || normalized.includes("montevideo")) {
+    return "America/Argentina/Buenos_Aires";
+  }
+  if (normalized.includes("santiago") || normalized.includes("chile") || normalized.includes("valparaiso") || normalized.includes("concepcion")) {
+    return "America/Santiago";
+  }
+  if (normalized.includes("mexico") || normalized.includes("df") || normalized.includes("guadalajara mex") || normalized.includes("monterrey") || normalized.includes("cancun") || normalized.includes("puebla") || normalized.includes("leon mex") || normalized.includes("queretaro")) {
+    return "America/Mexico_City";
+  }
+  if (normalized.includes("bogota") || normalized.includes("colombia") || normalized.includes("medellin") || normalized.includes("cali") || normalized.includes("barranquilla") || normalized.includes("ecuador") || normalized.includes("quito") || normalized.includes("guayaquil")) {
+    return "America/Bogota";
+  }
+  if (normalized.includes("lima") || normalized.includes("peru") || normalized.includes("arequipa") || normalized.includes("trujillo")) {
+    return "America/Lima";
+  }
+  if (normalized.includes("caracas") || normalized.includes("venezuela") || normalized.includes("maracaibo")) {
+    return "America/Caracas";
+  }
+  if (normalized.includes("bolivia") || normalized.includes("la paz")) {
+    return "America/La_Paz";
+  }
+  if (normalized.includes("paraguay") || normalized.includes("asuncion")) {
+    return "America/Asuncion";
+  }
+  if (normalized.includes("panama")) {
+    return "America/Panama";
+  }
+  if (normalized.includes("costa rica") || normalized.includes("san jose")) {
+    return "America/Costa_Rica";
+  }
+  if (normalized.includes("guatemala")) {
+    return "America/Guatemala";
+  }
+  if (normalized.includes("el salvador") || normalized.includes("san salvador")) {
+    return "America/El_Salvador";
+  }
+  if (normalized.includes("miami") || normalized.includes("nueva york") || normalized.includes("new york") || normalized.includes("orlando") || normalized.includes("boston") || normalized.includes("washington")) {
+    return "America/New_York";
+  }
+  if (normalized.includes("los angeles") || normalized.includes("san francisco") || normalized.includes("seattle") || normalized.includes("california")) {
+    return "America/Los_Angeles";
+  }
+  return null;
 };
 
 const COMMON_RESIDENCES = [
@@ -142,7 +209,11 @@ const getLocalTimeInTimeZone = (tz: string) => {
   return new Date();
 };
 
-export default function PillScheduler({ gender, onNotification }: PillSchedulerProps) {
+export default function PillScheduler({ gender, onNotification, activeView }: PillSchedulerProps) {
+  // Safe confirmation states to bypass iframe confirm dialog issues
+  const [confirmDeletePillId, setConfirmDeletePillId] = useState<string | null>(null);
+  const [confirmResetPills, setConfirmResetPills] = useState(false);
+
   // Load pills from LocalStorage or fallback to empty array (totalmente desde cero)
   const [pills, setPills] = useState<PillReminder[]>(() => {
     const saved = localStorage.getItem('superabuelo_pills_v3');
@@ -175,6 +246,10 @@ export default function PillScheduler({ gender, onNotification }: PillSchedulerP
     return 'Madrid, España 🇪🇸';
   });
 
+  // State for testing sound
+  const [isTestingSound, setIsTestingSound] = useState(false);
+  const testSoundRef = useRef<{ stop: () => void } | null>(null);
+
   // Sync state variables with localStorage
   useEffect(() => {
     localStorage.setItem('superabuelo_user_timezone', userTimezone);
@@ -184,9 +259,160 @@ export default function PillScheduler({ gender, onNotification }: PillSchedulerP
     localStorage.setItem('superabuelo_user_residence', userResidence);
   }, [userResidence]);
 
+  // Global AudioContext interaction unlock helper to bypass autoplay restrictions
+  useEffect(() => {
+    const unlock = () => {
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioContextClass) {
+          const tempCtx = new AudioContextClass();
+          if (tempCtx.state === 'suspended') {
+            tempCtx.resume().then(() => {
+              tempCtx.close();
+            });
+          } else {
+            tempCtx.close();
+          }
+        }
+      } catch (e) {
+        console.error("Failed to pre-unlock audio", e);
+      }
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+    window.addEventListener('click', unlock);
+    window.addEventListener('touchstart', unlock);
+    return () => {
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, []);
+
+  // Alarm sound testing control
+  useEffect(() => {
+    if (isTestingSound) {
+      if (!testSoundRef.current) {
+        testSoundRef.current = playAlarmSound();
+      }
+    } else {
+      if (testSoundRef.current) {
+        testSoundRef.current.stop();
+        testSoundRef.current = null;
+      }
+    }
+    return () => {
+      if (testSoundRef.current) {
+        testSoundRef.current.stop();
+        testSoundRef.current = null;
+      }
+    };
+  }, [isTestingSound]);
+
+  // Auto-detect timezone when user types their residence
+  useEffect(() => {
+    const matchedTz = matchCityTimezone(userResidence);
+    if (matchedTz && matchedTz !== userTimezone) {
+      setUserTimezone(matchedTz);
+      onNotification(`📍 Zona horaria auto-fijada para "${userResidence}"`, '⏰ SMART ZONE');
+    }
+  }, [userResidence]);
+
   // Retro Alarm states
   const [currentTime, setCurrentTime] = useState(() => getLocalTimeInTimeZone(userTimezone));
   const [activeAlarmPill, setActiveAlarmPill] = useState<PillReminder | null>(null);
+
+  // State for Screen Wake Lock API to prevent device sleep
+  const [isWakeLocked, setIsWakeLocked] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('superabuelo_wakelock') === 'true';
+    }
+    return false;
+  });
+  const wakeLockRef = useRef<any>(null);
+
+  // Wake Lock handler functions
+  const requestWakeLock = async (silent = false) => {
+    if (typeof window === 'undefined') return;
+    if ('wakeLock' in navigator) {
+      try {
+        if (wakeLockRef.current) {
+          await wakeLockRef.current.release();
+        }
+        wakeLockRef.current = await (navigator as any).wakeLock.request('screen');
+        setIsWakeLocked(true);
+        localStorage.setItem('superabuelo_wakelock', 'true');
+        if (!silent) {
+          onNotification('🔋 ¡Modo Pantalla Siempre Activa activado! El dispositivo no se dormirá.', '⚡ PANTALLA ACTIVA');
+        }
+      } catch (err) {
+        console.error('Wake lock failed:', err);
+      }
+    } else {
+      if (!silent) {
+        onNotification('Tu dispositivo no soporta mantener la pantalla despierta automáticamente.', '❌ WAKELOCK NO SOPORTADO');
+      }
+    }
+  };
+
+  const releaseWakeLock = async () => {
+    if (wakeLockRef.current) {
+      try {
+        await wakeLockRef.current.release();
+        wakeLockRef.current = null;
+        setIsWakeLocked(false);
+        localStorage.setItem('superabuelo_wakelock', 'false');
+        onNotification('🔋 Pantalla liberada. El dispositivo se suspenderá normalmente.', '💤 MODO NORMAL');
+      } catch (err) {
+        console.error('Release wake lock failed:', err);
+      }
+    } else {
+      setIsWakeLocked(false);
+      localStorage.setItem('superabuelo_wakelock', 'false');
+    }
+  };
+
+  // Automatically request wake lock on mount or active view changes if configured
+  useEffect(() => {
+    if (isWakeLocked) {
+      requestWakeLock(true);
+    }
+    return () => {
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+      }
+    };
+  }, [isWakeLocked]);
+
+  // Physical Vibration interval during active alarm trigger
+  useEffect(() => {
+    let vibeInterval: any = null;
+    if (activeAlarmPill) {
+      if ('vibrate' in navigator) {
+        try {
+          navigator.vibrate([400, 200, 400, 200, 400]);
+          vibeInterval = setInterval(() => {
+            navigator.vibrate([400, 200, 400, 200, 400]);
+          }, 2000);
+        } catch (e) {
+          console.error('Vibration error:', e);
+        }
+      }
+    } else {
+      if ('vibrate' in navigator) {
+        try {
+          navigator.vibrate(0); // Stop vibration
+        } catch (e) {}
+      }
+    }
+    return () => {
+      if (vibeInterval) clearInterval(vibeInterval);
+      if ('vibrate' in navigator) {
+        try {
+          navigator.vibrate(0);
+        } catch (e) {}
+      }
+    };
+  }, [activeAlarmPill]);
 
   // Persist triggered alarms of today and snoozes to avoid repeats on refresh
   const [alreadyTriggeredToday, setAlreadyTriggeredToday] = useState<Record<string, string>>(() => {
@@ -517,17 +743,32 @@ export default function PillScheduler({ gender, onNotification }: PillSchedulerP
 
   // Delete pill
   const deletePill = (id: string, name: string) => {
-    if (window.confirm(`¿Seguro que deseas eliminar la píldora "${name}"?`)) {
+    if (confirmDeletePillId === id) {
       setPills(prev => prev.filter(p => p.id !== id));
       onNotification(`"${name}" eliminada del pastillero cósmico.`, '¡BORRADA! 🧹');
+      setConfirmDeletePillId(null);
+    } else {
+      setConfirmDeletePillId(id);
+      onNotification(`Toca de nuevo el botón rojo para confirmar borrar "${name}".`, '⚠️ CONFIRMAR');
+      // Auto-reset after 4 seconds
+      setTimeout(() => {
+        setConfirmDeletePillId(current => current === id ? null : current);
+      }, 4000);
     }
   };
 
   // Reset all to pending for a new day
   const resetAllPills = () => {
-    if (window.confirm('¿Quieres resetear todo el pastillero a PENDIENTE para un nuevo día?')) {
+    if (confirmResetPills) {
       setPills(prev => prev.map(p => ({ ...p, takenToday: false })));
       onNotification(`¡Pestaña del pastillero reiniciada! Listos para la nueva jornada.`, '¡NUEVO DÍA! ☀️');
+      setConfirmResetPills(false);
+    } else {
+      setConfirmResetPills(true);
+      onNotification('Toca de nuevo el botón para confirmar el reinicio de todas tus pastillas.', '⚠️ CONFIRMAR');
+      setTimeout(() => {
+        setConfirmResetPills(false);
+      }, 4000);
     }
   };
 
@@ -537,216 +778,61 @@ export default function PillScheduler({ gender, onNotification }: PillSchedulerP
   const adherencePercent = totalPills > 0 ? Math.round((takenCount / totalPills) * 100) : 0;
 
   return (
-    <div id="pill-scheduler-panel" className="bg-rose-50 border-8 border-black shadow-[10px_10px_0px_rgba(0,0,0,1)] rounded-3xl p-6 relative overflow-hidden text-black">
+    <div id="pill-scheduler-panel" className={`${activeView === 'alarm' ? 'bg-amber-50 border-8 border-amber-950 shadow-[10px_10px_0px_rgba(180,83,9,1)]' : 'bg-rose-50 border-8 border-black shadow-[10px_10px_0px_rgba(0,0,0,1)]'} rounded-3xl p-6 relative overflow-hidden text-black`}>
       {/* Visual Header / Comic Badge */}
-      <div className="absolute top-0 right-0 bg-black text-rose-300 px-3 py-1 font-comic-display text-xs uppercase border-b-4 border-l-4 border-black rotate-[0.5deg] tracking-wide z-10 shadow-[2.5px_2.5px_0px_rgba(244,63,94,1)]">
-        💊 EL PASTILLERO MÍSTICO
+      <div className={`${activeView === 'alarm' ? 'bg-amber-500 text-black shadow-[2.5px_2.5px_0px_rgba(0,0,0,1)]' : 'bg-black text-rose-300 shadow-[2.5px_2.5px_0px_rgba(244,63,94,1)]'} absolute top-0 right-0 px-3 py-1 font-comic-display text-xs uppercase border-b-4 border-l-4 border-black rotate-[0.5deg] tracking-wide z-10`}>
+        {activeView === 'alarm' ? '🚨 RADIO ALARMA' : '💊 EL PASTILLERO MÍSTICO'}
       </div>
 
-      <div className="text-center md:text-left mb-6">
+      <div className="text-center md:text-left mb-4">
         <h3 className="font-comic-display text-2xl sm:text-3xl tracking-wide uppercase flex flex-wrap items-center justify-center md:justify-start gap-2.5">
-          💊 HORARIO DE PASTILLAS MÍSTICAS 🦸🏼‍♂️⚡
+          {activeView === 'alarm' ? '🚨 ALARMA CÓSMICA DE SALUD 📱⚡' : '💊 HORARIO DE PASTILLAS MÍSTICAS 🦸🏼‍♂️⚡'}
         </h3>
         <p className="text-[11px] sm:text-xs font-black uppercase text-zinc-700 font-sans mt-0.5 max-w-2xl leading-tight">
-          ¡Combate los achaques de la galaxia! Planifica e ingiere tus pócimas vitales diarias para mantener el chasis a máxima potencia térmica.
+          {activeView === 'alarm' 
+            ? '¡Sintoniza las alarmas con la frecuencia cósmica local! Ajusta tu zona horaria para recibir avisos ultra-ruidosos cuando toque tu dosis.' 
+            : '¡Combate los achaques de la galaxia! Planifica e ingiere tus pócimas vitales diarias para mantener el chasis a máxima potencia térmica.'}
         </p>
       </div>
 
-      {/* Adherence Level Dashboard */}
-      <div className="bg-white border-4 border-black rounded-2xl p-4 mb-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center gap-4">
-        <div className="w-full md:w-1/3 flex flex-col items-center justify-center text-center">
-          <span className="font-comic-display text-xs text-zinc-505 uppercase flex items-center gap-1">
-            <Heart size={12} className="text-red-500 fill-red-500 animate-pulse" /> Ratio de Ingesta
-          </span>
-          <span className="font-comic-display text-4xl font-extrabold text-rose-600 animate-pulse my-1">
-            {adherencePercent}%
-          </span>
-          <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
-            ({takenCount} de {totalPills} hoy)
-          </span>
-        </div>
-
-        <div className="w-full md:w-2/3 flex flex-col gap-2">
-          <div className="w-full bg-zinc-200 border-3 border-black h-7 rounded-lg overflow-hidden relative shadow-[2px_2px_0px_rgba(0,0,0,1)]">
-            <div 
-              className="bg-rose-400 border-r-4 border-black h-full transition-all duration-500 animate-pulse"
-              style={{ width: `${adherencePercent}%` }}
-            />
-            {/* Retro overlay lines */}
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.1)_1px,transparent_1px)] bg-[size:10%] pointer-events-none" />
-          </div>
-          <div className="text-[10px] sm:text-xs font-bold text-zinc-650 uppercase italic text-center md:text-left">
-            {totalPills === 0 ? '🚫 Cero píldoras planificadas. ¡Usa el panel derecho para empezar!' : 
-             adherencePercent === 100 ? '✅ ¡Abuelo invulnerable! Escudo biológico activado al 100%. ✨' : 
-             '⚠️ ¡Recordatorio de la nieta! No te saltes tus dosis para conservar la fuerza cósmica.'}
-          </div>
-        </div>
-      </div>
-
-      {/* Sincronización de alarma móvil y Residencia */}
-      <div className="bg-amber-100 border-4 border-black rounded-2xl p-4 sm:p-5 mb-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex flex-col gap-4">
-        {/* Row 1: Header and Notifications linkage */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 border-b-2 border-dashed border-black/15 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-amber-400 border-3 border-black rounded-xl flex items-center justify-center shadow-[2px_2px_0px_rgba(0,0,0,1)] shrink-0 animate-bounce animate-duration-1000">
-              <Bell size={24} className="text-black" />
+      {activeView === 'pills' ? (
+        <>
+          {/* Adherence Level Dashboard */}
+          <div className="bg-white border-4 border-black rounded-2xl p-4 mb-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center gap-4">
+            <div className="w-full md:w-1/3 flex flex-col items-center justify-center text-center">
+              <span className="font-comic-display text-xs text-zinc-505 uppercase flex items-center gap-1">
+                <Heart size={12} className="text-red-500 fill-red-500 animate-pulse" /> Ratio de Ingesta
+              </span>
+              <span className="font-comic-display text-4xl font-extrabold text-rose-600 animate-pulse my-1">
+                {adherencePercent}%
+              </span>
+              <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                ({takenCount} de {totalPills} hoy)
+              </span>
             </div>
-            <div>
-              <h4 className="font-comic-display text-sm uppercase font-extrabold tracking-wide text-black">Alarma de Móvil Retro de Salud 📱🚨</h4>
-              <p className="text-[11px] font-bold text-zinc-600 leading-tight">Suena fuerte y te alerta en tu huso horario local exacto para que nunca olvides una dosis.</p>
+
+            <div className="w-full md:w-2/3 flex flex-col gap-2">
+              <div className="w-full bg-zinc-200 border-3 border-black h-7 rounded-lg overflow-hidden relative shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                <div 
+                  className="bg-rose-400 border-r-4 border-black h-full transition-all duration-500 animate-pulse"
+                  style={{ width: `${adherencePercent}%` }}
+                />
+                {/* Retro overlay lines */}
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.1)_1px,transparent_1px)] bg-[size:10%] pointer-events-none" />
+              </div>
+              <div className="text-[10px] sm:text-xs font-bold text-zinc-650 uppercase italic text-center md:text-left">
+                {totalPills === 0 ? '🚫 Cero píldoras planificadas. ¡Usa el panel derecho para empezar!' : 
+                 adherencePercent === 100 ? '✅ ¡Abuelo invulnerable! Escudo biológico activado al 100%. ✨' : 
+                 '⚠️ ¡Recordatorio de la nieta! No te saltes tus dosis para conservar la fuerza cósmica.'}
+              </div>
             </div>
           </div>
-          
-          <div className="flex flex-wrap gap-2 items-center">
-            <button
-              type="button"
-              id="btn-permitir-notificaciones"
-              onClick={() => {
-                if ('Notification' in window) {
-                  Notification.requestPermission().then(permission => {
-                    if (permission === 'granted') {
-                      onNotification('¡Alarma de móvil activada con éxito! Las alertas de sonido están listas.', '🚨 ACTIVADO');
-                    } else {
-                      onNotification('Por favor, concede permisos de notificación en tu móvil.', '⚠️ AVISO');
-                    }
-                  });
-                } else {
-                  onNotification('Tu móvil o navegador no es compatible con el sistema de alertas.', '❌ ERROR');
-                }
-              }}
-              className="font-comic-display text-[10px] sm:text-xs font-black uppercase bg-black hover:bg-zinc-805 text-yellow-300 py-2.5 px-3.5 rounded-xl border-3 border-black shadow-[2.5px_2.5px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none cursor-pointer transition-transform hover:scale-[1.02]"
-            >
-              {typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted'
-                ? '✓ ALARMAS REGISTRADAS EN MÓVIL'
-                : '🔌 ENLAZAR MI MÓVIL (NOTIFICACIONES)'}
-            </button>
-          </div>
-        </div>
 
-        {/* Row 2: Residence Inputs and Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div className="col-span-1 md:col-span-12">
-            <label className="block text-[10px] font-black uppercase tracking-wider text-black">
-              📍 ESTABLECER LUGAR DE RESIDENCIA (Para que la alarma suene a tu hora exacta)
-            </label>
-          </div>
-
-          {/* Preset list selection */}
-          <div className="col-span-1 md:col-span-4 flex flex-col">
-            <span className="text-[10px] font-black text-zinc-600 uppercase mb-1">Elige un Lugar de Resonancia:</span>
-            <select
-              id="residence-preset-select"
-              value={COMMON_RESIDENCES.some(r => r.tz === userTimezone) ? userTimezone : 'other'}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val !== 'other') {
-                  const found = COMMON_RESIDENCES.find(r => r.tz === val);
-                  if (found) {
-                    setUserTimezone(val);
-                    setUserResidence(found.name);
-                    const cleanCity = found.name.split(',')[0];
-                    onNotification(`Fijado lugar de residencia a: ${cleanCity}`, '🌍 UBICACIÓN');
-                  }
-                } else {
-                  onNotification('Escribe tu ciudad y selecciona su zona horaria deseada.', '✏️ PERSONALIZADO');
-                }
-              }}
-              className="w-full bg-white border-3 border-black text-xs font-black rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-amber-400 placeholder-zinc-400 shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)] cursor-pointer"
-            >
-              {COMMON_RESIDENCES.map((r, i) => (
-                <option key={i} value={r.tz}>{r.name}</option>
-              ))}
-              <option value="other">✏️ Otro lugar de residencia (Escribir abajo)</option>
-            </select>
-          </div>
-
-          {/* Custom Text Entry */}
-          <div className="col-span-1 md:col-span-4 flex flex-col">
-            <span className="text-[10px] font-black text-zinc-650 uppercase mb-1">Nombre de tu Ciudad / Hogar:</span>
-            <input
-              id="residence-text-input"
-              type="text"
-              value={userResidence}
-              placeholder="Ej. Sevilla, Valencia, Córdoba..."
-              onChange={(e) => {
-                setUserResidence(e.target.value);
-              }}
-              className="w-full bg-white border-3 border-black text-xs font-black rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-amber-400 placeholder-zinc-400 shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)]"
-            />
-          </div>
-
-          {/* Custom Timezone selector if selecting other */}
-          <div className="col-span-1 md:col-span-4 flex flex-col">
-            <span className="text-[10px] font-black text-zinc-650 uppercase mb-1">Huso de Zona Horaria:</span>
-            <select
-              id="residence-timezone-select"
-              value={userTimezone}
-              onChange={(e) => {
-                const val = e.target.value;
-                setUserTimezone(val);
-                onNotification(`Cambiado huso horario a: ${val}`, '⏰ HUSO HORARIO');
-              }}
-              className="w-full bg-white border-3 border-black text-xs font-black rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-amber-400 placeholder-zinc-400 shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)] cursor-pointer"
-            >
-              {COMMON_TIMEZONES.map((tz, i) => (
-                <option key={i} value={tz.value}>{tz.label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Row 3: Action & Satellite Geolocation */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 border-t border-dashed border-black/10">
-          <button
-            id="btn-gps-auto-detect"
-            type="button"
-            onClick={() => {
-              if ('geolocation' in navigator) {
-                onNotification('Contactando satélites geo-estacionarios...', '🛰️ DETECTANDO');
-                navigator.geolocation.getCurrentPosition(
-                  (position) => {
-                    const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
-                    setUserTimezone(detectedTz);
-                    
-                    const match = COMMON_RESIDENCES.find(r => r.tz === detectedTz);
-                    const customName = match ? match.name : `Zona Omitida (${detectedTz})`;
-                    setUserResidence(customName);
-                    onNotification('🌍 ¡Sincronización horaria lograda vía GPS e IP del dispositivo!', '✅ ÉXITO');
-                  },
-                  (error) => {
-                    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
-                    setUserTimezone(tz);
-                    const match = COMMON_RESIDENCES.find(r => r.tz === tz);
-                    setUserResidence(match ? match.name : `Tu Navegador (${tz})`);
-                    onNotification(`Ubicación aproximada por red cargada de forma segura: ${tz}`, '⚠️ SINCRONIZADO');
-                  }
-                );
-              } else {
-                onNotification('Navegador no soporta Geolocalización. Selecciona manualmente.', '❌ ERROR');
-              }
-            }}
-            className="w-full sm:w-auto bg-amber-400 hover:bg-amber-350 text-black border-3 border-black font-comic-display text-[9px] sm:text-[10px] font-black uppercase py-2 px-4 rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer text-center"
-          >
-            🛰️ SINTONIZAR POR GPS DE MÓVIL
-          </button>
-
-          {/* Sync Time displays */}
-          <div className="font-comic-display text-[10px] sm:text-xs leading-none bg-white py-2 px-3.5 border-3 border-black rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,1)] text-zinc-800 flex items-center gap-2">
-            <span className="hidden sm:inline">📍 {userResidence || 'Hogar'}</span>
-            <span className="text-zinc-400 font-extrabold shrink-0">|</span>
-            <span>📱 RELOJ INTEGRADO:</span>
-            <span className="font-mono bg-zinc-100 text-rose-600 px-2 py-0.5 rounded border border-black/10 font-bold">
-              {String(currentTime.getHours()).padStart(2, '0')}:{String(currentTime.getMinutes()).padStart(2, '0')}:{String(currentTime.getSeconds()).padStart(2, '0')}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Column Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Side: Pills Reminder list (8 cols) */}
-        <div className="lg:col-span-8 flex flex-col gap-3.5">
-          {pills.length === 0 ? (
+          {/* Main Column Split */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Side: Pills Reminder list (8 cols) */}
+            <div className="lg:col-span-8 flex flex-col gap-3.5">
+              {pills.length === 0 ? (
             <div className="bg-white border-4 border-black p-8 rounded-2xl text-center shadow-[3px_3px_0px_rgba(0,0,0,1)] py-12">
               <span className="text-4xl block mb-2 animate-bounce">💊</span>
               <p className="font-comic-display text-sm tracking-wide">¡Tu pastillero místico está completamente vacío hoy!</p>
@@ -859,10 +945,15 @@ export default function PillScheduler({ gender, onNotification }: PillSchedulerP
                     id={`btn-delete-pill-${p.id}`}
                     type="button"
                     onClick={() => deletePill(p.id, p.name)}
-                    title="Eliminar medicación"
-                    className="p-1 px-1.5 border-3 border-black bg-white hover:bg-red-50 text-red-650 rounded-xl cursor-pointer hover:scale-110 active:scale-95 transition-transform shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)] flex items-center justify-center"
+                    title={confirmDeletePillId === p.id ? "¡Confirmar eliminación!" : "Eliminar medicación"}
+                    className={`p-1 px-1.5 border-3 border-black rounded-xl cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-1 font-comic-display text-[9px] font-black uppercase shrink-0 ${
+                      confirmDeletePillId === p.id 
+                        ? 'bg-rose-600 text-white hover:bg-rose-700 animate-pulse' 
+                        : 'bg-white hover:bg-red-50 text-red-650'
+                    }`}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={13} className={confirmDeletePillId === p.id ? "animate-bounce" : ""} />
+                    {confirmDeletePillId === p.id && "¿BORRAR?"}
                   </button>
                 </div>
               </div>
@@ -1081,14 +1172,179 @@ export default function PillScheduler({ gender, onNotification }: PillSchedulerP
               id="btn-reset-pills"
               type="button"
               onClick={resetAllPills}
-              className="w-full font-comic-display text-xs bg-white hover:bg-rose-50 text-black border-3 border-black py-2 px-3 rounded-lg shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-1 font-black"
+              className={`w-full font-comic-display text-xs border-3 border-black py-2 px-3 rounded-lg shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-1 font-black ${
+                confirmResetPills 
+                  ? 'bg-rose-500 hover:bg-rose-600 text-white animate-pulse' 
+                  : 'bg-white hover:bg-rose-50 text-black'
+              }`}
             >
-              <RefreshCw size={12} />
-              RESETEAR A PENDIENTES
+              <RefreshCw size={12} className={confirmResetPills ? "animate-spin" : ""} />
+              {confirmResetPills ? '⚠️ ¿CONFIRMAR REINICIO TOTAL?' : 'RESETEAR A PENDIENTES'}
             </button>
           </div>
         </div>
       </div>
+    </>
+  ) : (
+    /* Render Alarma y Ubicación Tab */
+        <div className="bg-amber-100 border-4 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex flex-col gap-4">
+          {/* Row 1: Header & Sound test controls */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 border-b-2 border-dashed border-black/15 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-amber-400 border-3 border-black rounded-xl flex items-center justify-center shadow-[2px_2px_0px_rgba(0,0,0,1)] shrink-0 animate-bounce">
+                <Bell size={24} className="text-black" />
+              </div>
+              <div>
+                <h4 className="font-comic-display text-base uppercase font-extrabold tracking-wide text-black flex items-center gap-1">
+                  Alarma de Móvil de Salud 📱🚨
+                </h4>
+                <p className="text-[11px] font-bold text-zinc-650 leading-tight">
+                  Suena fuerte y te alerta en tu huso horario local exacto para que nunca olvides una dosis.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 items-center">
+              {/* Test Audio Alarm Button */}
+              <button
+                type="button"
+                id="btn-probar-alarma"
+                onClick={() => {
+                  const newState = !isTestingSound;
+                  setIsTestingSound(newState);
+                  onNotification(
+                    newState ? '🔊 Probando sonido de alarma retro de salud... ¡Dispositivo de audio activado!' : '🔕 Sonido de alarma desactivado.',
+                    newState ? '🚨 PRUEBA SONORA' : '🔕 SILENCIO'
+                  );
+                }}
+                className={`font-comic-display text-[11px] font-black uppercase py-2 px-3.5 rounded-xl border-3 border-black shadow-[2.5px_2.5px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none cursor-pointer transition-all hover:scale-[1.03] ${
+                  isTestingSound ? 'bg-rose-500 text-white animate-pulse' : 'bg-rose-100 text-black hover:bg-rose-200'
+                }`}
+              >
+                {isTestingSound ? '🔕 PARAR ALARMA (TEST)' : '🔊 PROBAR ALARMA (TEST)'}
+              </button>
+
+              <button
+                type="button"
+                id="btn-permitir-notificaciones"
+                onClick={() => {
+                  if ('Notification' in window) {
+                    Notification.requestPermission().then(permission => {
+                      if (permission === 'granted') {
+                        onNotification('¡Alarma de móvil activada con éxito! Las alertas de sonido están listas.', '🚨 ACTIVADO');
+                      } else {
+                        onNotification('Por favor, concede permisos de notificación en tu móvil.', '⚠️ AVISO');
+                      }
+                    });
+                  } else {
+                    onNotification('Tu móvil o navegador no es compatible con el sistema de alertas.', '❌ ERROR');
+                  }
+                }}
+                className="font-comic-display text-[10px] sm:text-xs font-black uppercase bg-black hover:bg-zinc-800 text-yellow-300 py-2.5 px-3.5 rounded-xl border-3 border-black shadow-[2.5px_2.5px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none cursor-pointer transition-transform hover:scale-[1.02]"
+              >
+                {typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted'
+                  ? '✓ ALARMAS ACTIVA EN MÓVIL'
+                  : '🔌 ENLAZAR MI MÓVIL (NOTIFICACIONES)'}
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: Timezone Control */}
+          <div className="flex flex-col gap-2">
+            <div className="col-span-1 md:col-span-12">
+              <label className="block text-xs font-black uppercase tracking-wider text-black">
+                📍 ESTABLECER ZONA HORARIA DE LA ALARMA
+              </label>
+            </div>
+
+            {/* Custom Timezone selector */}
+            <div className="max-w-md flex flex-col">
+              <span className="text-[10px] font-black text-zinc-600 uppercase mb-1">Selecciona tu huso horario local:</span>
+              <select
+                id="residence-timezone-select"
+                value={userTimezone}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setUserTimezone(val);
+                  onNotification(`Cambiado huso horario a: ${val}`, '⏰ HUSO HORARIO');
+                }}
+                className="w-full bg-white border-3 border-black text-xs font-black rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-amber-400 placeholder-zinc-400 shadow-[1.5px_1.5px_0px_rgba(0,0,0,1)] cursor-pointer"
+              >
+                {COMMON_TIMEZONES.map((tz, i) => (
+                  <option key={i} value={tz.value}>{tz.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2.5: Sleep Prevention (Wake Lock & Screen Waking Info) */}
+          <div className="bg-amber-50 border-4 border-black p-4 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4 mt-2 shadow-[4px_4px_0px_rgba(0,0,0,1)] relative overflow-hidden">
+            <div className="flex-1">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="bg-red-600 text-white font-comic-display text-[10px] px-2 py-0.5 border-2 border-black rotate-[-1deg] uppercase font-black inline-block">
+                  🚨 SISTEMA ANTI-SUEÑO
+                </span>
+                <span className="bg-black text-yellow-300 font-comic-display text-[9px] px-1.5 py-0.5 border-2 border-black rotate-[1deg] uppercase font-black inline-block">
+                  PANTALLA DESPIERTA
+                </span>
+              </div>
+              <h5 className="font-comic-display text-sm font-extrabold text-black uppercase">
+                🔌 MANTENER PANTALLA SIEMPRE ACTIVA (EVITAR SUSPENSIÓN)
+              </h5>
+              <p className="text-[10.5px] font-bold text-zinc-700 leading-normal mt-1 font-sans">
+                Para que la alarma suene con potencia y se encienda la pantalla al instante, es necesario evitar que el móvil apague la pantalla o entre en letargo profundo. 
+                <br />
+                <span className="text-rose-600">Nota:</span> Si el dispositivo está <strong>totalmente apagado físicamente (sin batería o corriente)</strong>, ningún programa web puede arrancarlo. ¡Pero manteniendo este interruptor activo con tu móvil enchufado, la pantalla nunca se apagará y la alarma saltará con vibración sónica!
+              </p>
+            </div>
+            
+            <button
+              type="button"
+              id="btn-toggle-wakelock"
+              onClick={() => {
+                if (isWakeLocked) {
+                  releaseWakeLock();
+                } else {
+                  requestWakeLock();
+                }
+              }}
+              className={`w-full md:w-auto font-comic-display text-[11px] font-black uppercase py-3 px-4 rounded-xl border-3 border-black shadow-[3px_3px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0 ${
+                isWakeLocked 
+                  ? 'bg-emerald-400 hover:bg-emerald-300 text-black animate-pulse' 
+                  : 'bg-zinc-200 hover:bg-zinc-350 text-black'
+              }`}
+            >
+              {isWakeLocked ? '✓ PANTALLA BLOQUEADA DESPIERTA' : '⚡ ACTIVAR MODO SIEMPRE DESPIERTO'}
+            </button>
+          </div>
+
+          {/* Row 3: Action & Timezone Sync */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1.5 border-t border-dashed border-black/10">
+            <button
+              id="btn-sync-system-tz"
+              type="button"
+              onClick={() => {
+                const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
+                setUserTimezone(detectedTz);
+                onNotification(`⏰ Zona horaria sincronizada con tu dispositivo: ${detectedTz}`, '✅ SINCRONIZADO');
+              }}
+              className="w-full sm:w-auto bg-amber-400 hover:bg-amber-350 text-black border-3 border-black font-comic-display text-[9px] sm:text-[10px] font-black uppercase py-2.5 px-4 rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer text-center font-bold"
+            >
+              ⚡ DETECTAR ZONA HORARIA AUTOMÁTICAMENTE
+            </button>
+
+            {/* Sync Time displays */}
+            <div className="font-comic-display text-[10px] sm:text-xs leading-none bg-white py-2 px-3.5 border-3 border-black rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,1)] text-zinc-800 flex items-center gap-2">
+              <span className="hidden sm:inline">⏰ {userTimezone}</span>
+              <span className="text-zinc-400 font-extrabold shrink-0">|</span>
+              <span>📱 RELOJ INTEGRADO:</span>
+              <span className="font-mono bg-zinc-100 text-rose-600 px-2 py-0.5 rounded border border-black/10 font-bold">
+                {String(currentTime.getHours()).padStart(2, '0')}:{String(currentTime.getMinutes()).padStart(2, '0')}:{String(currentTime.getSeconds()).padStart(2, '0')}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* RETRO COMIC PHONE ALARM RINGING OVERLAY MODAL */}
       <AnimatePresence>
